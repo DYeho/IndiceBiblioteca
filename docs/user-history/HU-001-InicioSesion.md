@@ -52,7 +52,7 @@ RN-006: Los datos del formulario se validan en el backend. El control de acceso 
 RN-007: Las solicitudes de inicio de sesión están sujetas a limitación de solicitudes (express-rate-limit). El umbral es de 5 intentos fallidos por IP cada 15 minutos.
 
 ## Dependencias
-* SPEC-000-foundation v2.0 (stack, estructura, seguridad y convenciones).
+* SPEC-000-foundation v2.3 (stack, estructura, seguridad y convenciones).
 * Esta historia no depende de otras historias de usuario. Las demás historias de administración (registrar, editar y eliminar libros) dependen de esta.
 * Debe existir al menos una cuenta de Administración, creada con el script `scripts/create-admin.js`.
 * Tabla `administrators` en SQLite para las cuentas. Las sesiones se guardan en `data/sessions.sqlite`, gestionadas por `connect-sqlite3`, fuera de `schema.sql`.

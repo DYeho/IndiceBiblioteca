@@ -70,7 +70,7 @@ La numeración continúa la de SPEC-001 (última: D-13).
 - Otras opciones del menú de tres puntos.
 - Papelera, deshacer, historial o auditoría de cambios y eliminaciones.
 - Control de concurrencia entre cuentas (gana la última escritura).
-- Campos adicionales (ISBN, editorial, año, categoría, portada), digitalización (HU-008) y filtrado con IA (HU-009).
+- Campos adicionales (ISBN, editorial, año, categoría, portada), digitalización del índice o la portada (HU-008) y filtrado por categoría (HU-009).
 - Un mecanismo de ejecución de migraciones (no hace falta mientras no haya migraciones, D-22).
 - Despliegue, configuración de Nginx y respaldos (SPEC-000 §8.3).
 
@@ -454,7 +454,7 @@ Cada paso lo ejecuta una persona. El resultado lo registra quien lo ejecutó (SP
 ### 10.1. Preparación
 
 1. Partir de `develop` con el Sprint 1 integrado. Instalar dependencias con `npm install`.
-2. Crear la base de desarrollo con `npm run db:init` y una cuenta con `npm run admin:create`.
+2. Crear la base de desarrollo con `npm run db:init` y una cuenta con `npm run create-admin`.
 3. Ejecutar `npm test` con la suite completa y registrar el resultado real.
 4. Iniciar con `npm run dev`. Registrar desde la interfaz al menos cuatro libros de prueba, en la base de **desarrollo**, nunca en producción.
 
@@ -593,5 +593,3 @@ Conforme a SPEC-000 §12.3, este SPEC-002 declara una excepción y propone actua
 ### B.3. Historias de usuario
 
 No se requiere ningún ajuste adicional a HU-003, HU-004 ni HU-005 respecto a lo ya aplicado tras el Sprint 1. En HU-006, las notas de CA-009 y CA-010 siguen vigentes: se completan «Editar» y «Eliminar» en el Sprint 2 y «Ver información» con la capacidad 7.
-
-**Fin de SPEC-002-estante-edicion-eliminacion.md (v0.1, borrador)**

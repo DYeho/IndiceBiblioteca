@@ -2,9 +2,9 @@
 
 **Proyecto:** Índice Biblioteca  
 **Tipo:** Especificación fundacional  
-**Versión:** 2.1  
-**Estado:** Aprobado  
-**Fecha:** 06/11/2026  
+**Versión:** 2.3  
+**Estado:** aprobado
+**Fecha:** 28/11/2026  
 
 ## 1. Propósito
 
@@ -69,7 +69,7 @@ Provienen del Product Goal y del Product Backlog y condicionan el diseño técni
 
 - El estante es una **etiqueta** asignada al libro, no una entidad con gestión propia.
 - La cantidad de ejemplares es un **valor que la Administración ajusta manualmente**. No hay préstamos ni devoluciones.
-- Las capacidades *Posteriores* del backlog (digitalización y filtrado con IA) no forman parte del MVP.
+- Las capacidades *Posteriores* del backlog (digitalización por fotografía y filtrado por categoría) no forman parte del MVP.
 - Las decisiones de producto transversales confirmadas se registran en la sección 10.
 
 ## 3. Estructura inicial del proyecto
@@ -238,15 +238,14 @@ El flujo de dependencia es unidireccional: routes → controller → service →
 | npm | Gestión de dependencias. |
 | VSCode | Entorno de desarrollo. |
 
-**Tecnologías anticipadas para capacidades Posteriores (no forman parte del MVP):**
+**Tecnologías de la capacidad 8 (Sprint 3):**
 
 | Tecnología | Uso |
 |---|---|
-| Motor OCR de código abierto (por definir) | Extracción de texto de imágenes y PDF escaneados, en el servidor (HU-008). |
-| Librería de recepción de archivos (por definir) | Carga de archivos subidos desde el navegador (HU-008). |
-| Servicio de IA externo (proveedor por definir) | Selección de libros a partir de una descripción en lenguaje natural (HU-009). |
+| tesseract.js (idioma español, datos de idioma locales) | OCR de código abierto en el servidor sobre fotografías del índice o la portada de un libro (HU-008). |
+| Librería de recepción de archivos (se define en SPEC-003) | Carga de las fotos desde el navegador (HU-008). |
 
-No se instalan ni configuran hasta que sus capacidades se especifiquen.
+No se usan servicios externos de OCR. Los datos de idioma del OCR residen en el servidor y no se descargan en tiempo de ejecución.
 
 ### 4.2. Tecnologías de seguridad
 
@@ -290,13 +289,12 @@ Reglas de seguridad:
 - Los errores se gestionan de forma centralizada mediante `error.middleware.js`, con el formato de §4.7.
 - El backend no expone archivos internos ni información sensible.
 
-**Reglas anticipadas para capacidades Posteriores (HU-008 y HU-009; no aplican al MVP):**
+**Reglas para la capacidad 8 (Sprint 3):**
 
-- Los archivos subidos para su procesamiento (por ejemplo, para digitalización) se validan por tipo y tamaño en el backend, se procesan y no se conservan: solo se almacena el texto resultante.
-- Las rutas que reciben archivos están sujetas a limitación de solicitudes y exigen autenticación.
-- Las llamadas a servicios externos de IA se hacen solo desde el backend. La clave de acceso se guarda en una variable de entorno y nunca se expone al frontend ni se versiona.
-- A los servicios externos de IA solo se envían los datos estrictamente necesarios del catálogo y de la consulta, nunca datos de cuentas de Administración, sesiones o información personal.
-- Las rutas que consultan servicios externos de IA tienen una limitación de solicitudes más estricta que el resto.
+- Las fotos subidas para su procesamiento se validan por tipo y tamaño en el backend, se procesan y no se conservan: solo se almacena el texto resultante.
+- Las rutas que reciben fotos exigen autenticación, mantienen la verificación de `Origin` y tienen limitación de solicitudes propia. El tipo de contenido `multipart` de esas rutas se declara en SPEC-003.
+- No se usan servicios externos de OCR: el procesamiento ocurre en el servidor y ningún dato del catálogo ni de las fotografías sale de él.
+- Las rutas de OCR consumen procesador y tienen una limitación de solicitudes más estricta que el resto.
 
 ### 4.5. Restricciones de la base de datos
 
@@ -316,7 +314,7 @@ Reglas de seguridad:
 - `data/` permanece fuera del acceso público.
 - Deben contemplarse procedimientos de respaldo y recuperación de SQLite.
 - Detrás de Nginx, Express debe confiar en el proxy (ver `TRUST_PROXY` en §4.9).
-- *Anticipado para capacidades Posteriores:* el límite de tamaño de carga de archivos de Nginx debe ser coherente con el definido en el backend, y el servidor debe tener salida a Internet hacia el servicio de IA externo.
+- *Anticipado para capacidades Posteriores:* el límite de tamaño de carga de archivos de Nginx debe ser coherente con el definido en el backend.
 
 ### 4.7. Formato de respuestas de la API
 
@@ -399,7 +397,7 @@ Los valores numéricos son iniciales y pueden ajustarse en la especificación de
 | `TRUST_PROXY` | No | `1` cuando hay un proxy inverso delante. Por defecto `0`. |
 | `ALLOWED_ORIGIN` | Sí | Origen permitido para la verificación CSRF (por ejemplo, `https://biblioteca.ejemplo.edu`). |
 
-Las variables de las capacidades Posteriores (clave del servicio de IA, límites de carga) se definirán en sus propias especificaciones.
+Las variables de las capacidades Posteriores (por ejemplo, límites de carga de fotografías) se definirán en sus propias especificaciones.
 
 ### 4.10. Estrategia de pruebas
 
@@ -413,7 +411,7 @@ Las variables de las capacidades Posteriores (clave del servicio de IA, límites
 
 - Al abrir cada conexión se ejecutan `PRAGMA foreign_keys = ON` y `PRAGMA journal_mode = WAL`.
 - `scripts/init-db.js` crea el archivo de base de datos si no existe y aplica `schema.sql`. Debe poder ejecutarse más de una vez sin dañar datos existentes.
-- Las migraciones son archivos SQL numerados en `src/database/migrations/` (por ejemplo, `001-nombre.sql`), aplicados en orden. Las migraciones aplicadas se registran en una tabla `schema_migrations`.
+- Las migraciones son archivos SQL numerados en `src/database/migrations/` (por ejemplo, `001-nombre.sql`). `scripts/migrate.js` (`npm run db:migrate`) aplica en orden las pendientes, cada una dentro de una transacción, y registra su nombre en `schema_migrations`. Una migración registrada no se vuelve a aplicar. Si una falla, no se registra y el proceso se detiene.
 - Toda migración se refleja también en `schema.sql`, que representa el esquema vigente completo.
 - `scripts/create-admin.js` crea una cuenta de Administración pidiendo usuario y contraseña por línea de comandos, y guarda solo el hash (bcryptjs). La contraseña no se imprime ni se registra.
 - El respaldo consiste en copiar el archivo de base de datos con la aplicación detenida o mediante el mecanismo de respaldo de SQLite. El procedimiento operativo queda fuera de alcance (§8.3).
@@ -496,7 +494,7 @@ Se usan `import` y `export` de ES Modules en todo el proyecto. No se usa CommonJ
 
 ### 6.2. Nomenclatura de ramas
 
-Formato `tipo/descripcion-breve`, en minúsculas y con guiones. Ejemplos: `feature/book-registration`, `feature/admin-authentication`, `fix/book-search`, `docs/foundation-spec`, `refactor/database-access`.
+Formato `tipo/numeracion`, en mayusculas y con guiones. Ejemplos: `feature/HU-002`, `feature/SPRINT-001`.
 
 ### 6.3. Commits
 
@@ -596,10 +594,10 @@ Los siguientes elementos no forman parte de esta especificación y no deben impl
 - Implementación del inicio de sesión.
 - Creación o gestión de cuentas desde la interfaz.
 - Cambio de contraseña y desactivación de cuentas (fuera del MVP).
-- Digitalización de libros mediante escaneo y extracción de texto (capacidad Posterior #8).
-- Filtrado de libros mediante inteligencia artificial (capacidad Posterior #9).
+- Digitalización del índice o la portada mediante fotografía y extracción de texto (capacidad Posterior #8).
+- Filtrado de libros por categoría (capacidad Posterior #9).
 
-Las reglas de las secciones 4.1 y 4.4 sobre OCR, carga de archivos e IA son **anticipadas**: documentan restricciones para cuando esas capacidades se especifiquen y no obligan a implementar nada en el MVP.
+Las reglas de las secciones 4.1 y 4.4 sobre OCR y carga de archivos son **anticipadas**: documentan restricciones para cuando esas capacidades se especifiquen y no obligan a implementar nada en el MVP.
 
 ### 8.2. Tecnologías
 
@@ -762,7 +760,3 @@ Toda `SPEC-NNN` (N ≥ 1) contiene, en este orden:
 11. **Definition of Done aplicable** (qué apartados de la sección 7 aplican).
 
 Una SPEC solo puede contradecir a SPEC-000 declarándolo de forma explícita y proponiendo su actualización.
-
----
-
-**Fin de SPEC-000-foundation.md (v2.1)**

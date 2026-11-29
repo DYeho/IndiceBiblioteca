@@ -51,7 +51,7 @@ RN-007: Los espacios al inicio y al final de los textos se eliminan antes de gua
 RN-008: No pueden existir dos libros con el mismo título y autor. La comparación no distingue mayúsculas, tildes ni espacios sobrantes al inicio, al final o repetidos dentro del texto.
 
 ## Dependencias
-* SPEC-000-foundation v2.0 (stack, estructura, seguridad y convenciones).
+* SPEC-000-foundation v2.3 (stack, estructura, seguridad y convenciones).
 * HU-001-Inicio de sesión (el registro exige una sesión de Administración válida).
 * Tabla `books` en SQLite, cuyos campos definitivos se fijarán en la especificación del modelo de datos.
 * HU-006-Búsqueda de libros por nombre o autor y la historia de información del libro (capacidad 7) muestran el estante asignado con HU-003-Organizar libros por estante.
@@ -60,6 +60,6 @@ RN-008: No pueden existir dos libros con el mismo título y autor. La comparaci�
 * Asignar o cambiar el estante del libro (capacidad 3, historia aparte).
 * Editar la cantidad u otros datos del libro y eliminar libros (capacidades 4 y 5).
 * Búsqueda y consulta de libros (capacidades 6 y 7).
-* Digitalización de descripción, sinopsis o índice mediante escaneo (capacidad 8).
-* Campos adicionales como ISBN, editorial, año, categoría o portada.
+* Digitalización del índice o la portada mediante fotografía (HU-008).
+* Campos adicionales como ISBN, editorial o año. Las categorías se asignan con HU-009.
 * Registro de varios libros a la vez o importación desde archivos.

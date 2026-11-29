@@ -55,7 +55,7 @@ RN-006: Un libro está "sin estante" mientras no tenga etiqueta asignada. Todo l
 RN-007: Las validaciones se ejecutan en el backend. Los espacios al inicio y al final se eliminan antes de guardar. La longitud máxima de la etiqueta es de 30 caracteres.
 
 ## Dependencias
-* SPEC-000-foundation v2.0 (stack, estructura, seguridad y convenciones).
+* SPEC-000-foundation v2.3 (stack, estructura, seguridad y convenciones).
 * HU-001-Inicio de sesión (todas las operaciones exigen una sesión de Administración válida).
 * HU-002-Registrar Libro físico (deben existir libros registrados).
 * Columna del estante en la tabla `books` (SPEC-000 usa `shelf_label` como nombre de ejemplo), cuyo detalle se fijará en la especificación del modelo de datos.

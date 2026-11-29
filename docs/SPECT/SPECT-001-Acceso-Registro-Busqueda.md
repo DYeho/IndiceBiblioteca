@@ -9,7 +9,7 @@
 | **Versión** | 0.1 |
 | **Estado** | Aprobado |
 | **Fecha** | 07/11/2026 |
-| **Base** | SPEC-000-foundation v2.1 |
+| **Base** | SPEC-000-foundation v2.3 |
 | **Archivo** | `docs/SPECT/SPECT-001-acceso-registro-busqueda.md` |
 
 ## 2. Propósito y HU relacionadas
@@ -57,11 +57,11 @@ Este documento es estable. El estado de las tareas se lleva en `docs/sprint/SPRI
 ### 3.2. Fuera del alcance
 
 - Asignar o cambiar estante (HU-003) y editar o eliminar libros (HU-004, HU-005).
-- Información del libro (capacidad 7), digitalización (HU-008) y filtrado con IA (HU-009).
+- Información del libro (capacidad 7), digitalización del índice o la portada (HU-008) y filtrado por categoría (HU-009).
 - Cambio de contraseña, desactivación o gestión de cuentas, y registro de cuentas desde la interfaz.
 - Listado completo del catálogo, paginación, filtros y orden elegido por el usuario.
 - Paneles de detalle, botón de peligro y confirmaciones de eliminación (Sprint 2).
-- OCR, carga de archivos y servicios externos de IA. No se instalan.
+- OCR y carga de archivos. No se instalan.
 - Despliegue, configuración de Nginx y respaldos (SPEC-000 §8.3).
 
 ### 3.3. Dependencias de paquetes
@@ -534,7 +534,7 @@ Cada paso lo ejecuta una persona. El resultado lo registra quien lo ejecutó (SP
 1. Instalar dependencias con `npm install`.
 2. Copiar `.env.example` a `.env` y completar los valores (`ALLOWED_ORIGIN` con el origen local usado).
 3. Crear la base con `npm run db:init`. Repetir el comando y comprobar que no daña datos.
-4. Crear una cuenta con `npm run admin:create`. Comprobar que la contraseña no se imprime.
+4. Crear una cuenta con `npm run create-admin`. Comprobar que la contraseña no se imprime.
 5. Iniciar con `npm run dev` y ejecutar las pruebas con `npm test`.
 
 ### 10.2. HU-001
@@ -669,5 +669,3 @@ Conforme a SPEC-000 §12.3, este SPEC-001 declara estas extensiones y propone ac
 ### B.3. Nombres de archivo (cosmético)
 
 Los nombres de archivo existentes (`SPECT-001-Acceso-Registro-Busqueda.md`, `HU-001-InicioSesion.md`, etc.) se conservan. SPEC-000 §5.6 se ajusta a esa convención.
-
-**Fin de SPEC-001-acceso-registro-busqueda.md (v0.1, borrador)**
