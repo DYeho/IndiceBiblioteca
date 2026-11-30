@@ -19,6 +19,7 @@
     "dev": "node --watch src/server.js",
     "test": "node --test",
     "db:init": "node scripts/init-db.js",
+    "db:migrate": "node scripts/migrate.js",
     "create-admin": "node scripts/create-admin.js"
   }
 }
