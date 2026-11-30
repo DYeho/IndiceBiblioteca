@@ -1,6 +1,6 @@
 import { loadEnv } from './config/env.js';
 import { existsSync } from 'node:fs';
-import { openDatabase } from './database/conection.js';
+import { openDatabase, assertNoPendingMigrations } from './database/conection.js';
 import { createApp } from './app.js';
 
 let db;
@@ -13,6 +13,8 @@ try {
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('administrators', 'books', 'schema_migrations')"
   ).all();
   if (tables.length !== 3) throw new Error(initializationMessage);
+  // SPEC-003 D-31: the server does not start while there are pending migrations.
+  assertNoPendingMigrations(db);
   const app = createApp({ env, db });
 
   const server = app.listen(env.port, () => {
