@@ -494,7 +494,7 @@ Se usan `import` y `export` de ES Modules en todo el proyecto. No se usa CommonJ
 
 ### 6.2. Nomenclatura de ramas
 
-Formato `tipo/numeracion`, en mayusculas y con guiones. Ejemplos: `feature/HU-002`, `feature/SPRINT-001`.
+Formato `tipo/categoria-numeracion`, en mayusculas y con guiones. Ejemplos: `feature/HU-002`, `feature/SPRINT-001`.
 
 ### 6.3. Commits
 
