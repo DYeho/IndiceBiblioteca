@@ -2,6 +2,9 @@ import { forbidden, validationError } from '../utils/errors.js';
 
 const MODIFYING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const JSON_CONTENT_TYPE = /^application\/json\s*(;|$)/i;
+const MULTIPART_CONTENT_TYPE = /^multipart\/form-data\s*;/i;
+// HU-008: the only route that receives files (relative to /api).
+const PHOTO_UPLOAD_PATH = /^\/books\/[^/]+\/ocr\/?$/;
 
 function originOf(value) {
   try {
@@ -28,7 +31,15 @@ export function verifyOriginAndContentType({ allowedOrigin }) {
       return next(forbidden('Origen de la solicitud no permitido.'));
     }
 
-    if (!JSON_CONTENT_TYPE.test(req.get('Content-Type') ?? '')) {
+    const contentType = req.get('Content-Type') ?? '';
+    if (req.method === 'POST' && PHOTO_UPLOAD_PATH.test(req.path)) {
+      if (!MULTIPART_CONTENT_TYPE.test(contentType)) {
+        return next(validationError('La solicitud debe enviarse como multipart/form-data.'));
+      }
+      return next();
+    }
+
+    if (!JSON_CONTENT_TYPE.test(contentType)) {
       return next(validationError('La solicitud debe enviarse como application/json.'));
     }
     return next();

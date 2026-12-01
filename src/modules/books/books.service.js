@@ -1,4 +1,4 @@
-import { validationError, conflict, notFound } from '../../utils/errors.js';
+import { validationError, conflict, notFound, ocrNoText } from '../../utils/errors.js';
 
 const MAX_TITLE_LENGTH = 200;
 const MAX_AUTHOR_LENGTH = 150;
@@ -9,6 +9,8 @@ const DUPLICATE_MESSAGE = 'Ese libro ya existe. Edite el libro existente.';
 
 export const MAX_SEARCH_LENGTH = 200; // D-06
 export const MAX_SHELF_LABEL_LENGTH = 30; // RN-S03
+
+export const MAX_SCANNED_TEXT_LENGTH = 20000; // SPEC-003 HU-008
 
 const SHELF_STATUSES = new Set(['unassigned', 'assigned']);
 const SHELF_STATUS_MESSAGE = 'Indique si desea los libros sin estante o con estante.';
@@ -104,7 +106,7 @@ function saveBook(write) {
   }
 }
 
-export function createBooksService({ repository, normalizeText }) {
+export function createBooksService({ repository, normalizeText, ocrEngine }) {
   if (
     !repository ||
     typeof repository.findByNormalizedKey !== 'function' ||
@@ -135,6 +137,32 @@ export function createBooksService({ repository, normalizeText }) {
     },
 
     getBookById: requireBook,
+
+    /**
+     * HU-008: reads the text of 1 to 5 photos (already validated) with the OCR engine.
+     * Photos are read one after another; empty results are left out and the rest are joined with a
+     * blank line, in the order the photos were sent. The text is cut at 20000 characters.
+     * Nothing is stored here: the administrator reviews the text before saving it (Part 2).
+     * @param {Buffer[]} photos
+     * @returns {Promise<{ text: string, photos: number, truncated: boolean }>}
+     */
+    async extractScannedText(photos) {
+      if (!ocrEngine || typeof ocrEngine.recognize !== 'function') {
+        throw new TypeError('An OCR engine is required.');
+      }
+      const texts = [];
+      for (const photo of photos) {
+        const text = String(await ocrEngine.recognize(photo)).trim();
+        if (text) texts.push(text);
+      }
+      if (texts.length === 0) throw ocrNoText();
+
+      let text = texts.join('\n\n');
+      const characters = Array.from(text);
+      const truncated = characters.length > MAX_SCANNED_TEXT_LENGTH;
+      if (truncated) text = characters.slice(0, MAX_SCANNED_TEXT_LENGTH).join('');
+      return { text, photos: photos.length, truncated };
+    },
 
     editBook(rawId, input) {
       const { id } = requireBook(rawId);

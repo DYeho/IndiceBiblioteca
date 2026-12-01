@@ -17,3 +17,4 @@ export const unauthenticated = (message = 'Se requiere iniciar sesión.') => new
 export const forbidden = (message = 'Solicitud no permitida.') => new AppError(403, 'FORBIDDEN', message);
 export const notFound = (message = 'Recurso no encontrado.') => new AppError(404, 'NOT_FOUND', message);
 export const conflict = (message) => new AppError(409, 'CONFLICT', message);
+export const ocrNoText = () => new AppError(422, 'OCR_NO_TEXT', 'No se pudo obtener texto legible de las fotografías.');

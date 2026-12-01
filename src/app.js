@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { createSessionMiddleware } from './middleware/session.middleware.js';
 import { createAuthMiddleware } from './middleware/auth.middleware.js';
 import { verifyOriginAndContentType } from './middleware/origin.middleware.js';
-import { createApiLimiter } from './middleware/rate-limit.middleware.js';
+import { createApiLimiter, createOcrLimiter } from './middleware/rate-limit.middleware.js';
+import { createPhotosUpload } from './middleware/upload.middleware.js';
 import { createErrorHandler, notFoundApi } from './middleware/error.middleware.js';
 import { createAuthRepository } from './modules/auth/auth.repository.js';
 import { createAuthService } from './modules/auth/auth.service.js';
@@ -19,6 +20,7 @@ import {
   registerBookShelfRoutes,
   registerBookEditRoutes,
   registerBookDeleteRoutes,
+  registerBookOcrRoutes,
 } from './modules/books/books.routes.js';
 import { registerShelfAssignmentsRoutes } from './modules/books/shelf-assignments.routes.js';
 import { normalizeText } from './utils/normalize-text.js';
@@ -34,9 +36,10 @@ function noStore(req, res, next) {
 /**
  * Application factory (SPEC-001 §6.6). Receives its dependencies so tests can build it with a
  * temporary database. `routers.books` is where the HU-002 / HU-006 router plugs in.
- * Test-only overrides: `sessionOptions` (short duration), `bcryptCost`, `apiLimiter`, `loginLimiter`, `logErrors`.
+ * Test-only overrides: `sessionOptions` (short duration), `bcryptCost`, `apiLimiter`, `loginLimiter`, `ocrLimiter`, `logErrors`.
+ * `ocrEngine` is the OCR engine ({ recognize(Buffer): Promise<string> }); server.js passes the real one.
  */
-export function createApp({ env, db, routers = {}, sessionOptions, bcryptCost, apiLimiter, loginLimiter, logErrors = true }) {
+export function createApp({ env, db, routers = {}, sessionOptions, bcryptCost, apiLimiter, loginLimiter, ocrLimiter, ocrEngine, logErrors = true }) {
   const app = express();
 
   // 1. Proxy trust (TRUST_PROXY): needed to see the real IP behind Nginx.
@@ -108,7 +111,7 @@ export function createApp({ env, db, routers = {}, sessionOptions, bcryptCost, a
   );
   // POST /api/books (admin registration, HU-002) and GET /api/books (public search, HU-006).
   const booksController = createBooksController({
-    service: createBooksService({ repository: createBooksRepository(db), normalizeText }),
+    service: createBooksService({ repository: createBooksRepository(db), normalizeText, ocrEngine }),
   });
   let booksRouter = routers.books;
   if (!booksRouter) {
@@ -117,6 +120,12 @@ export function createApp({ env, db, routers = {}, sessionOptions, bcryptCost, a
     registerBookShelfRoutes(booksRouter, { requireAdmin: requireAdminSession, controller: booksController });
     registerBookEditRoutes(booksRouter, { requireAdmin: requireAdminSession, controller: booksController });
     registerBookDeleteRoutes(booksRouter, { requireAdmin: requireAdminSession, controller: booksController });
+    registerBookOcrRoutes(booksRouter, {
+      requireAdmin: requireAdminSession,
+      ocrLimiter: ocrLimiter ?? createOcrLimiter(),
+      uploadPhotos: createPhotosUpload(),
+      controller: booksController,
+    });
   }
   api.use('/books', booksRouter);
   // GET /api/shelf-assignments (HU-003, admin only).

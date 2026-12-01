@@ -60,3 +60,22 @@ export function registerBookDeleteRoutes(router, { requireAdmin, controller }) {
   router.delete('/:id', requireAdmin, controller.remove);
   return router;
 }
+
+// HU-008: lectura del texto de las fotografías (solo Administración).
+// Orden: sesión → limitador de digitalización → el libro existe → carga de fotos → lectura.
+export function registerBookOcrRoutes(router, { requireAdmin, ocrLimiter, uploadPhotos, controller }) {
+  if (
+    !router ||
+    typeof router.post !== 'function' ||
+    typeof requireAdmin !== 'function' ||
+    typeof ocrLimiter !== 'function' ||
+    typeof uploadPhotos !== 'function' ||
+    !controller ||
+    typeof controller.extractText !== 'function'
+  ) {
+    throw new TypeError('A router, admin guard, limiter, photo upload and OCR controller are required.');
+  }
+
+  router.post('/:id/ocr', requireAdmin, ocrLimiter, controller.requireBook, uploadPhotos, controller.extractText);
+  return router;
+}
