@@ -32,7 +32,7 @@ El orden de construcción es HU-008, HU-007 y HU-009 (SPEC-003 D-29).
 | HU | Nombre | Estado | Observación |
 |---|---|---|---|
 | HU-008 | Digitalizar índice y portada | En curso | Primera historia del sprint. Depende del resultado del prototipo del OCR (T-45). |
-| HU-007 | Visualizar información | Pendiente | Panel de información para ambos perfiles, con categorías y texto digitalizado. |
+| HU-007 | Visualizar información | En curso | Panel de información para ambos perfiles, con categorías y texto digitalizado. |
 | HU-009 | Filtrar lista de libros por categoría | Pendiente | Gestión de categorías, asignación a libros y filtro para ambos perfiles. |
 | HU-006 | Búsqueda de libros por nombre o autor | Terminada (Sprint 1) | CA-009 y CA-010 se verifican completos al final de este sprint, cuando existen «Ver información», «Digitalizar» y «Categorías» (D-47). |
 
@@ -62,10 +62,10 @@ El orden de construcción es HU-008, HU-007 y HU-009 (SPEC-003 D-29).
 | T-56 | Interfaz: ampliar `shared/api.js` (`FormData` y cancelación), botón «Digitalizar» en la tarjeta del administrador (`admin/books.js`) y sección «Digitalizar libro» (`scan.js`) con sus tres pasos, lista de fotografías acumulable, diálogo de reemplazo, estados y `aria-live`. Pasa `admin/index.html` a cinco secciones. | HU-008 | T-55 | `feature/HU-008` | En curso |
 | T-57 | Pruebas de digitalización (`tests/books/scanned-text.test.js`, PH-01 a PH-29), con el motor simulado, ejecutadas con `npm test`. | HU-008 | T-55 | `feature/HU-008` | En curso |
 | **Bloque D. HU-007** | | | | | |
-| T-58 | `books.repository` y `books.service`: lectura de la información del libro con categorías y textos digitalizados, sin fechas ni columnas normalizadas (SPEC-003 §6.3). | HU-007 | T-51 | `feature/HU-007` | Pendiente |
-| T-59 | Controlador y ruta pública `GET /api/books/:id/details` (200 o 404). | HU-007 | T-58 | `feature/HU-007` | Pendiente |
+| T-58 | `books.repository` y `books.service`: lectura de la información del libro con categorías y textos digitalizados, sin fechas ni columnas normalizadas (SPEC-003 §6.3). | HU-007 | T-51 | `feature/HU-007` | Completado |
+| T-59 | Controlador y ruta pública `GET /api/books/:id/details` (200 o 404). | HU-007 | T-58 | `feature/HU-007` | Completado |
 | T-60 | Interfaz: panel `<dialog>` en `index.html` y `admin/index.html`, `shared/book-detail.js`, y botón «Ver información» en la tarjeta de ambas áreas (`public/books.js` y `admin/books.js`), con estados y manejo del foco (SPEC-003 §7.1 y §7.2). | HU-007, HU-006 | T-56, T-59 | `feature/HU-007` | Pendiente |
-| T-61 | Pruebas de información (`tests/books/details.test.js`, PI-01 a PI-13), ejecutadas con `npm test`. | HU-007 | T-59 | `feature/HU-007` | Pendiente |
+| T-61 | Pruebas de información (`tests/books/details.test.js`, PI-01 a PI-13), ejecutadas con `npm test`. | HU-007 | T-59 | `feature/HU-007` | Completado |
 | **Bloque E. HU-009** | | | | | |
 | T-62 | `categories.repository` y `categories.service`: listar, crear, renombrar y eliminar (validación, normalización, duplicados con conversión de `UNIQUE` a 409 y validación del identificador). | HU-009 | T-51 | `feature/HU-009` | Pendiente |
 | T-63 | `books.repository` y `books.service`: asignación de categorías (reemplazo en una transacción, repetidos, existencia, máximo de 10, sin tocar `updated_at`) y listado de libros por categoría (SPEC-003 §6.8, §6.9 y D-36). | HU-009 | T-58, T-62 | `feature/HU-009` | Pendiente |
@@ -133,7 +133,7 @@ El Sprint 3 se da por cerrado cuando HU-008, HU-007 y HU-009 están **Terminadas
 | HU | Estado final | Evidencia |
 |---|---|---|
 | HU-008 | Pendiente | |
-| HU-007 | Pendiente | |
+| HU-007 | En curso | T-58, T-59 y T-61 implementadas y verificadas con npm test (166/166 pruebas pasan, PI-01 a PI-13); pendiente interfaz T-60. |
 | HU-009 | Pendiente | |
 | HU-006 (CA-009 y CA-010, cierre) | Pendiente | |
 
