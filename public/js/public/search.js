@@ -20,9 +20,8 @@ export function initPublicSearch() {
   const submitButton = document.getElementById('search-submit');
   const summaryContainer = document.getElementById('search-summary');
   const resultsContainer = document.getElementById('results-container');
-  const detailRegion = document.getElementById('detail-region');
 
-  const booksView = createPublicBooksView({ resultsContainer, detailRegion });
+  const booksView = createPublicBooksView({ resultsContainer });
 
   function showInputError(text) {
     errorBox.textContent = text;
@@ -52,7 +51,6 @@ export function initPublicSearch() {
     }
 
     showInputError('');
-    booksView.closeDetail();
     summaryContainer.replaceChildren();
     renderState(resultsContainer, 'Buscando libros...', 'loading');
     submitButton.disabled = true;

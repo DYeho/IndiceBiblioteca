@@ -1,5 +1,6 @@
 import { request, ApiError } from '../shared/api.js';
 import { clearFieldError, clearMessage, createElement, setBusy, setFieldError, showMessage } from '../shared/utils.js';
+import { initializeBookDetail } from '../shared/book-detail.js';
 
 export function validateBookForm(values) {
   const title = values.title.trim();
@@ -95,22 +96,6 @@ function renderState(container, text, modifier) {
   container.replaceChildren(createElement('p', { className, text }));
 }
 
-function createDetailRow(termText, valueNode) {
-  const row = document.createElement('div');
-  row.append(createElement('dt', { className: 'detail-term', text: termText }), valueNode);
-  return row;
-}
-
-function formatAvailability(quantity) {
-  if (quantity === 0) {
-    const value = createElement('dd', { className: 'detail-value' });
-    value.append(createElement('span', { className: 'badge-out-of-stock', text: 'Agotado (0 disponibles)' }));
-    return value;
-  }
-  const text = quantity === 1 ? '1 disponible' : `${quantity} disponibles`;
-  return createElement('dd', { className: 'detail-value', text });
-}
-
 // HU-006: búsqueda de libros en la sección "Buscar libros" de Administración.
 export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
   const form = document.getElementById('search-form');
@@ -120,9 +105,10 @@ export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
   const submitButton = document.getElementById('search-submit');
   const summaryContainer = document.getElementById('search-summary');
   const resultsContainer = document.getElementById('results-container');
-  const detailRegion = document.getElementById('detail-region');
+  // HU-007: panel «Información del libro» (SPEC-003 §7.2). Si al cerrar el botón de origen ya no existe,
+  // el foco va a la zona de resultados.
+  const detail = initializeBookDetail({ getFallbackFocus: () => resultsContainer });
 
-  let activeCard = null;
   let lastQuery = null;
   function showInputError(text) {
     errorBox.textContent = text;
@@ -134,72 +120,32 @@ export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
     }
   }
 
-  function closeDetail({ restoreFocus = false } = {}) {
-    const cardToFocus = activeCard;
-    if (activeCard) {
-      activeCard.removeAttribute('aria-current');
-      activeCard = null;
-    }
-    detailRegion.replaceChildren();
-    detailRegion.hidden = true;
-    if (restoreFocus && cardToFocus) cardToFocus.focus();
-  }
-
-  function openDetail(book, card) {
-    if (activeCard) activeCard.removeAttribute('aria-current');
-    activeCard = card;
-    activeCard.setAttribute('aria-current', 'true');
-
-    const panel = createElement('div', { className: 'detail-panel' });
-    const header = createElement('div', { className: 'detail-header' });
-    header.append(createElement('h2', { className: 'detail-title', text: book.title }));
-
-    const closeButton = createElement('button', {
-      className: 'button button-secondary',
-      text: 'Cerrar',
-      attributes: { type: 'button' },
-    });
-    closeButton.addEventListener('click', () => closeDetail({ restoreFocus: true }));
-    header.append(closeButton);
-
-    const list = createElement('dl', { className: 'detail-list' });
-    list.append(
-      createDetailRow('Autor', createElement('dd', { className: 'detail-value', text: book.author })),
-      createDetailRow('Estante', book.shelfLabel
-        ? createElement('dd', { className: 'detail-value detail-shelf', text: book.shelfLabel })
-        : createElement('dd', { className: 'detail-value', text: 'Sin estante asignado' })),
-      createDetailRow('Ejemplares', formatAvailability(book.quantity)),
-    );
-
-    panel.append(header, list);
-    detailRegion.replaceChildren(panel);
-    detailRegion.hidden = false;
-  }
-
-  detailRegion.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closeDetail({ restoreFocus: true });
-  });
-
   function renderResults(books) {
-    closeDetail();
     const grid = createElement('ul', { className: 'results-grid' });
 
     for (const book of books) {
       const item = document.createElement('li');
-      const card = createElement('button', { className: 'book-card', attributes: { type: 'button' } });
-      card.append(createElement('span', { className: 'book-card-title', text: book.title }));
-      card.append(createElement('span', { className: 'book-card-author', text: book.author }));
-      card.append(createElement('span', {
+      const card = createElement('article', { className: 'book-card' });
+      card.append(createElement('h2', { className: 'book-card-title', text: book.title }));
+      card.append(createElement('p', { className: 'book-card-author', text: book.author }));
+      card.append(createElement('p', {
         className: book.shelfLabel ? 'book-card-shelf' : 'book-card-author',
         text: book.shelfLabel ? `Estante ${book.shelfLabel}` : 'Sin estante asignado',
       }));
       if (book.quantity === 0) {
         card.append(createElement('span', { className: 'badge-out-of-stock', text: 'Agotado' }));
       }
-      card.addEventListener('click', () => openDetail(book, card));
 
-      // HU-004: acciones de la tarjeta. Van fuera del botón de la tarjeta porque un botón no puede contener otro.
+      // Acciones de la tarjeta del administrador (RN-T08 de SPEC-003).
       const actions = createElement('div', { className: 'book-card-actions' });
+      // HU-007: ver la información completa del libro en el panel.
+      const detailButton = createElement('button', {
+        className: 'btn btn-secondary',
+        text: 'Ver información',
+        attributes: { type: 'button', 'aria-label': `Ver información de «${book.title}»` },
+      });
+      detailButton.addEventListener('click', () => detail.open(book.id, detailButton));
+      // HU-004: editar el libro.
       const editButton = createElement('button', {
         className: 'btn btn-secondary',
         text: 'Editar',
@@ -220,9 +166,10 @@ export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
         attributes: { type: 'button', 'aria-label': `Digitalizar «${book.title}»`, 'data-scan-id': String(book.id) },
       });
       scanButton.addEventListener('click', () => onScan?.(book, scanButton));
-      actions.append(editButton, deleteButton, scanButton);
+      actions.append(detailButton, editButton, deleteButton, scanButton);
+      card.append(actions);
 
-      item.append(card, actions);
+      item.append(card);
       grid.append(item);
     }
 
@@ -233,7 +180,6 @@ export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
 
     async function runSearch(query) {
     showInputError('');
-    closeDetail();
     summaryContainer.replaceChildren();
     renderState(resultsContainer, 'Buscando libros...', 'loading');
     setBusy(submitButton, true);
