@@ -96,6 +96,35 @@
     <section id="seccion-editar" class="admin-section stack" aria-labelledby="titulo-editar" hidden>
       <h2 id="titulo-editar" tabindex="-1">Editar libro</h2>
       <div id="edit-messages" aria-live="polite" aria-atomic="true"></div>
+       <p id="edit-state" class="state state-loading" role="status" hidden>Cargando…</p>
+      <form id="edit-form" novalidate hidden>
+        <div class="field">
+          <label for="edit-title">Título</label>
+          <input id="edit-title" name="title" type="text" required maxlength="200" aria-describedby="edit-title-error">
+          <p id="edit-title-error" class="field-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="edit-author">Autor</label>
+          <input id="edit-author" name="author" type="text" required maxlength="150" aria-describedby="edit-author-error">
+          <p id="edit-author-error" class="field-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="edit-description">Descripción (opcional)</label>
+          <textarea id="edit-description" name="description" maxlength="2000" rows="5" aria-describedby="edit-description-error"></textarea>
+          <p id="edit-description-error" class="field-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="edit-quantity">Cantidad</label>
+          <input id="edit-quantity" name="quantity" type="text" inputmode="numeric" required aria-describedby="edit-quantity-error">
+          <p id="edit-quantity-error" class="field-error" hidden></p>
+        </div>
+        <p id="edit-shelf" class="assignment-meta"></p>
+        <p class="assignment-meta">El estante se cambia en “Asignar estantes”.</p>
+        <div class="form-actions">
+          <button id="save-edit" type="submit" class="btn btn-primary">Guardar cambios</button>
+          <button id="cancel-edit" type="button" class="btn btn-secondary">Cancelar</button>
+        </div>
+      </form>
     </section>
     <section id="seccion-digitalizar" class="admin-section stack" aria-labelledby="titulo-digitalizar" hidden>
       <h2 id="titulo-digitalizar" tabindex="-1">Digitalizar libro</h2>
@@ -132,19 +161,35 @@
         </div>
       </form>
       <dialog id="scan-replace-dialog" class="confirm-dialog" aria-labelledby="scan-replace-title" aria-describedby="scan-replace-text">
-        <h3 id="scan-replace-title">¿Reemplazar el texto?</h3>
-        <p id="scan-replace-text"></p>
-        <div class="form-actions">
+        <h2 id="scan-replace-title" class="confirm-dialog-title">¿Reemplazar el texto?</h2>
+        <div class="confirm-dialog-body">
+          <p id="scan-replace-text"></p>
+        </div>
+        <div class="confirm-dialog-actions">
           <button id="scan-replace-cancel" type="button" class="btn btn-secondary">Cancelar</button>
           <button id="scan-replace-confirm" type="button" class="btn btn-primary">Reemplazar texto</button>
         </div>
       </dialog>
     </section>
   </main>
+  <dialog id="delete-dialog" class="confirm-dialog" aria-labelledby="delete-dialog-title">
+    <h2 id="delete-dialog-title" class="confirm-dialog-title">¿Eliminar este libro?</h2>
+    <div class="confirm-dialog-body">
+      <p id="delete-title" class="confirm-dialog-book"></p>
+      <p id="delete-author"></p>
+      <p id="delete-quantity"></p>
+      <p>Esta acción no se puede deshacer.</p>
+      <p id="delete-copies" hidden></p>
+    </div>
+    <div id="delete-messages" role="alert" aria-live="assertive" aria-atomic="true"></div>
+    <div class="confirm-dialog-actions">
+      <button id="delete-cancel" type="button" class="btn btn-secondary">Cancelar</button>
+      <button id="delete-confirm" type="button" class="btn btn-danger">Eliminar libro</button>
+    </div>
+  </dialog>
   <footer class="site-footer">
     <div class="container">Índice Biblioteca</div>
   </footer>
   <script type="module" src="../js/admin/main.js"></script>
 </body>
 </html>
-

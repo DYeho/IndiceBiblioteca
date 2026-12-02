@@ -1,7 +1,9 @@
 import { request, ApiError } from '../shared/api.js';
 import { createElement, setBusy, showMessage } from '../shared/utils.js';
 import { initializeBookRegistration, initializeBookSearch } from './books.js';
+import { initializeBookEdit } from './book-edit.js';
 import { initializeShelfAssignments } from './shelves.js';
+import { initializeBookDelete } from './book-delete.js';
 import { initializeScan } from './scan.js';
 
 const sectionButtons = document.querySelectorAll('[data-section]');
@@ -63,26 +65,38 @@ for (const button of sectionButtons) {
   });
 }
 showSection('buscar');
-
-// "Digitalizar" on a card opens the section. When the person leaves it (saved, cancelled or the book no
-// longer exists), "Buscar libros" is shown again, the last search is repeated and the message goes to the
-// live region, which receives the focus (SPEC-003 §7.4, D-44). Cancelling returns the focus to the card.
-let search;
+// HU-004: «Editar» en una tarjeta abre la sección «Editar libro» (D-23).
+const edit = initializeBookEdit({
+  showSection,
+  messages: getMessagesContainer(),
+  repeatSearch: () => search.repeatLastSearch(),
+  focusEditButton: (bookId) => search.focusEditButton(bookId),
+});
+// HU-005: «Eliminar» en una tarjeta abre el diálogo de confirmación (D-24).
+const deletion = initializeBookDelete({
+  messages: getMessagesContainer(),
+  repeatSearch: () => search.repeatLastSearch(),
+});
+// HU-008: «Digitalizar» en una tarjeta abre la sección «Digitalizar libro» (SPEC-003 §7.7).
+// Al guardar, o si el libro ya no existe, se vuelve a «Buscar libros», se repite la última búsqueda y el
+// mensaje recibe el foco (D-44). Al cancelar no cambia nada: el foco vuelve al botón de la tarjeta.
 const scan = initializeScan({
   showSection,
   onFinish({ message, kind, bookId }) {
     showSection('buscar');
     if (message) {
-      // Saved, or the book no longer exists: the list is refreshed (D-44) and the message gets the focus.
       search.repeatLastSearch();
       const container = getMessagesContainer();
       showMessage(container, message, kind);
       container.focus();
     } else {
-      // Cancelled: nothing changed, so the list stays as it was and the focus goes back to the card.
       search.focusScanButton(bookId);
     }
   },
 });
-search = initializeBookSearch({ onScan: (book) => scan.open(book) });
+const search = initializeBookSearch({
+  onEdit: (book) => edit.open(book.id),
+  onDelete: (book, button) => deletion.open(book, button),
+  onScan: (book) => scan.open(book),
+});
 initializeBookRegistration();
