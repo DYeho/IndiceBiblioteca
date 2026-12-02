@@ -18,16 +18,26 @@ function isAdminArea() {
   return window.location.pathname.toLowerCase().startsWith('/admin');
 }
 
-export async function request(path, { method = 'GET', body } = {}) {
+export async function request(path, { method = 'GET', body, signal, includeMeta = false } = {}) {
+  const isForm = body instanceof FormData;
+  // Con FormData el navegador pone él mismo el Content-Type (añade el boundary del multipart).
+  const headers = isForm
+    ? { Accept: 'application/json' }
+    : { 'Content-Type': 'application/json', Accept: 'application/json' };
   let response;
   try {
     response = await fetch(path, {
       method,
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers,
+      body: body === undefined ? undefined : (isForm ? body : JSON.stringify(body)),
+      signal,
     });
-  } catch {
+  } catch (error) {
+    // Cancelación pedida por la persona: no es un fallo de red.
+    if (error?.name === 'AbortError') {
+      throw new ApiError({ status: 0, code: 'ABORTED', message: 'La solicitud se canceló.' });
+    }
     throw new ApiError({
       status: 0,
       code: 'NETWORK_ERROR',
@@ -55,5 +65,6 @@ export async function request(path, { method = 'GET', body } = {}) {
     });
   }
 
-  return payload?.data ?? null;
+    const data = payload?.data ?? null;
+  return includeMeta ? { data, meta: payload?.meta ?? {} } : data;
 }

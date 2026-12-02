@@ -112,9 +112,9 @@ function formatAvailability(quantity) {
 }
 
 // HU-006: búsqueda de libros en la sección "Buscar libros" de Administración.
-export function initializeBookSearch({ onEdit, onDelete } = {}) {
+export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
   const form = document.getElementById('search-form');
-  if (!form) return { repeatLastSearch() {}, focusEditButton() {} };
+  if (!form) return { repeatLastSearch() {}, focusEditButton() {}, focusScanButton() {} };
   const input = document.getElementById('search-input');
   const errorBox = document.getElementById('search-error');
   const submitButton = document.getElementById('search-submit');
@@ -206,6 +206,13 @@ export function initializeBookSearch({ onEdit, onDelete } = {}) {
         attributes: { type: 'button', 'aria-label': `Editar «${book.title}»`, 'data-book-id': String(book.id) },
       });
       editButton.addEventListener('click', () => onEdit?.(book, editButton));
+            // HU-008: abre la sección «Digitalizar libro» para fotografiar el índice o la portada.
+      const scanButton = createElement('button', {
+        className: 'btn btn-secondary',
+        text: 'Digitalizar',
+        attributes: { type: 'button', 'aria-label': `Digitalizar «${book.title}»`, 'data-scan-id': String(book.id) },
+      });
+      scanButton.addEventListener('click', () => onScan?.(book, scanButton));
       // HU-005: botón de peligro. Se distingue por el texto además del color.
       const deleteButton = createElement('button', {
         className: 'btn btn-danger',
@@ -213,7 +220,7 @@ export function initializeBookSearch({ onEdit, onDelete } = {}) {
         attributes: { type: 'button', 'aria-label': `Eliminar «${book.title}»`, 'data-delete-id': String(book.id) },
       });
       deleteButton.addEventListener('click', () => onDelete?.(book, deleteButton));
-      actions.append(editButton, deleteButton);
+      actions.append(editButton, scanButton, deleteButton);
 
       item.append(card, actions);
       grid.append(item);
@@ -288,6 +295,15 @@ export function initializeBookSearch({ onEdit, onDelete } = {}) {
     focusEditButton(bookId) {
       for (const button of resultsContainer.querySelectorAll('[data-book-id]')) {
         if (button.dataset.bookId === String(bookId)) {
+          button.focus();
+          return;
+        }
+      }
+    },
+        /** HU-008: devuelve el foco al botón "Digitalizar" de esa tarjeta, si sigue en la lista. */
+    focusScanButton(bookId) {
+      for (const button of resultsContainer.querySelectorAll('[data-scan-id]')) {
+        if (button.dataset.scanId === String(bookId)) {
           button.focus();
           return;
         }

@@ -203,6 +203,11 @@
   border-color: var(--color-success);
   color: var(--color-success);
 }
+.alert-warning {
+  background-color: var(--color-warning-bg);
+  border-color: var(--color-accent-amber-border);
+  color: var(--color-warning);
+}
 
 /* 4. Insignia "agotado" -------------------------------------------------- */
 .badge-out-of-stock {
@@ -544,4 +549,71 @@
 
 #delete-messages:not(:empty) {
   margin-top: var(--space-3);
+}
+
+/* 12. Digitalización de libros (HU-008) ----------------------------------- */
+.scan-choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  border: 0;
+}
+
+.scan-choice .form-label {
+  padding: 0;
+  margin-bottom: var(--space-1);
+}
+
+.radio-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  padding-block: var(--space-2);
+  cursor: pointer;
+}
+
+.radio-option input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.photo-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.photo-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.photo-name {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#scan-text {
+  min-height: 14rem;
+  resize: vertical;
+}
+
+#scan-messages,
+#scan-state,
+#scan-notice {
+  overflow-wrap: anywhere;
 }

@@ -4,7 +4,7 @@ import { initializeBookRegistration, initializeBookSearch } from './books.js';
 import { initializeBookEdit } from './book-edit.js';
 import { initializeShelfAssignments } from './shelves.js';
 import { initializeBookDelete } from './book-delete.js';
-
+import { initializeBookScan } from './scan.js';
 const sectionButtons = document.querySelectorAll('[data-section]');
 const logoutButton = document.getElementById('logout');
 
@@ -36,15 +36,16 @@ logoutButton?.addEventListener('click', async () => {
   }
 });
 
-// Four sections, one visible at a time (D-23). "Buscar libros" is shown on load.
-// "Editar libro" has no header button: while it is visible, its origin ("Buscar libros") is marked.
-const SECTION_NAMES = ['buscar', 'registrar', 'asignar', 'editar'];
+// Five sections, one visible at a time (D-23, D-44). "Buscar libros" is shown on load.
+// "Editar libro" and "Digitalizar libro" have no header button: while one is visible, its origin ("Buscar libros") is marked.
+const SECTION_NAMES = ['buscar', 'registrar', 'asignar', 'editar', 'digitalizar'];
 const shelves = initializeShelfAssignments();
+let scan = null; // assigned below, once showSection exists
 // Sections that reload their content every time their button is pressed.
 const onButtonPress = { asignar: () => shelves.show() };
 
 function showSection(name) {
-  const markedButton = name === 'editar' ? 'buscar' : name;
+  const markedButton = name === 'editar' || name === 'digitalizar' ? 'buscar' : name;
   for (const sectionName of SECTION_NAMES) {
     const section = document.getElementById(`seccion-${sectionName}`);
     if (section) section.hidden = sectionName !== name;
@@ -54,6 +55,8 @@ function showSection(name) {
     else button.removeAttribute('aria-current');
   }
   if (name !== 'asignar') shelves.closeMenu();
+    // Leaving «Digitalizar libro» (even through the header) cancels a pending extraction and discards its data.
+  if (name !== 'digitalizar') scan?.close();
 }
 
 for (const button of sectionButtons) {
@@ -75,8 +78,16 @@ const deletion = initializeBookDelete({
   messages: getMessagesContainer(),
   repeatSearch: () => search.repeatLastSearch(),
 });
+// HU-008: «Digitalizar» en una tarjeta abre la sección «Digitalizar libro» (D-44).
+scan = initializeBookScan({
+  showSection,
+  messages: getMessagesContainer(),
+  repeatSearch: () => search.repeatLastSearch(),
+  focusScanButton: (bookId) => search.focusScanButton(bookId),
+});
 const search = initializeBookSearch({
   onEdit: (book) => edit.open(book.id),
   onDelete: (book, button) => deletion.open(book, button),
+  onScan: (book) => scan.open(book),
 });
 initializeBookRegistration();
