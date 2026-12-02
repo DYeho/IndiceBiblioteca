@@ -13,7 +13,7 @@ import {
   runMigrations,
 } from '../../src/database/conection.js';
 
-const SPRINT2_MIGRATIONS = ['001-scanned-texts.sql', '002-categories.sql'];
+const SPRINT2_MIGRATIONS = ['001-scanned-texts.sql', '002-categories.sql', '003-book-category-per-book.sql'];
 
 // Schema as it was at the end of Sprint 2 (before the first migrations).
 const SPRINT2_SCHEMA = `
@@ -68,15 +68,27 @@ async function createDatabase(t, { sprint2 = false } = {}) {
   return { db, path, directory };
 }
 
-function insertBook(db, title, author = 'Autor de prueba', quantity = 2) {
+function otherCategoryId(db) {
+  return Number(db.prepare("SELECT id FROM categories WHERE normalized_name = 'otros'").get().id);
+}
+
+// Libro en el esquema de Sprint 2 (aún sin columna category_id), antes de migrar.
+function insertLegacyBook(db, title, author = 'Autor de prueba', quantity = 2) {
   return Number(db.prepare(
     `INSERT INTO books (title, author, quantity, title_normalized, author_normalized)
      VALUES (?, ?, ?, ?, ?)`
   ).run(title, author, quantity, title.toLowerCase(), author.toLowerCase()).lastInsertRowid);
 }
 
+function insertBook(db, title, author = 'Autor de prueba', quantity = 2) {
+  return Number(db.prepare(
+    `INSERT INTO books (title, author, quantity, category_id, title_normalized, author_normalized)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  ).run(title, author, quantity, otherCategoryId(db), title.toLowerCase(), author.toLowerCase()).lastInsertRowid);
+}
+
 function insertCategory(db, name) {
-  return Number(db.prepare('INSERT INTO categories (name, name_normalized) VALUES (?, ?)')
+  return Number(db.prepare('INSERT INTO categories (name, normalized_name) VALUES (?, ?)')
     .run(name, name.toLowerCase()).lastInsertRowid);
 }
 
@@ -87,7 +99,7 @@ const bookColumns = db => db.prepare('PRAGMA table_info(books)').all().map(colum
 
 function structure(db) {
   const result = {};
-  for (const table of ['books', 'categories', 'book_categories']) {
+  for (const table of ['books', 'categories']) {
     result[table] = {
       columns: db.prepare(`PRAGMA table_info(${table})`).all(),
       foreignKeys: db.prepare(`PRAGMA foreign_key_list(${table})`).all()
@@ -109,15 +121,15 @@ async function migrationsFolder(t, files) {
   return directory;
 }
 
-test('PG-01 migrate applies 001 and 002 in order, records them and keeps existing books', async t => {
+test('PG-01 migrate applies the migrations in order, records them and keeps existing books', async t => {
   const { db } = await createDatabase(t, { sprint2: true });
-  insertBook(db, 'Rayuela', 'Julio Cortázar', 3);
-  insertBook(db, 'Ficciones', 'Jorge Luis Borges', 0);
+  insertLegacyBook(db, 'Rayuela', 'Julio Cortázar', 3);
+  insertLegacyBook(db, 'Ficciones', 'Jorge Luis Borges', 0);
   db.prepare("UPDATE books SET shelf_label = 'A-1', description = 'Novela' WHERE title = 'Rayuela'").run();
   const before = db.prepare(`SELECT ${BOOK_COLUMNS} FROM books ORDER BY id`).all();
 
   const files = listMigrationFiles();
-  assert.deepEqual(files.slice(0, 2), SPRINT2_MIGRATIONS);
+  assert.deepEqual(files.slice(0, 3), SPRINT2_MIGRATIONS);
   assert.deepEqual(runMigrations(db), files);
 
   assert.deepEqual(db.prepare(`SELECT ${BOOK_COLUMNS} FROM books ORDER BY id`).all(), before);
@@ -127,12 +139,17 @@ test('PG-01 migrate applies 001 and 002 in order, records them and keeps existin
   ]);
   assert.deepEqual(names(db, 'SELECT name FROM schema_migrations ORDER BY name'), files);
   assert.equal(tableExists(db, 'categories'), true);
-  assert.equal(tableExists(db, 'book_categories'), true);
+  assert.equal(tableExists(db, 'book_categories'), false);
+  assert.equal(bookColumns(db).includes('category_id'), true);
+  assert.deepEqual(
+    db.prepare('SELECT title, categories.name AS category FROM books JOIN categories ON categories.id = books.category_id ORDER BY books.id').all(),
+    [{ title: 'Rayuela', category: 'Otros' }, { title: 'Ficciones', category: 'Otros' }],
+  );
 });
 
 test('PG-02 running migrate twice applies nothing the second time and does not fail', async t => {
   const { db } = await createDatabase(t, { sprint2: true });
-  insertBook(db, 'Rayuela');
+  insertLegacyBook(db, 'Rayuela');
   runMigrations(db);
   const migrations = db.prepare('SELECT name, applied_at FROM schema_migrations ORDER BY name').all();
   const books = db.prepare('SELECT * FROM books ORDER BY id').all();
@@ -167,13 +184,15 @@ test('PG-04 init on a new database creates the full schema and records the migra
   assert.deepEqual(names(db, 'SELECT name FROM schema_migrations ORDER BY name'), listMigrationFiles());
   assert.ok(bookColumns(db).includes('index_text'));
   assert.ok(bookColumns(db).includes('cover_text'));
+  assert.ok(bookColumns(db).includes('category_id'));
   assert.equal(tableExists(db, 'categories'), true);
-  assert.equal(tableExists(db, 'book_categories'), true);
+  assert.equal(tableExists(db, 'book_categories'), false);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM categories').get().n, 10);
 });
 
 test('PG-05 init on an existing database changes neither tables nor data', async t => {
   const { db, path } = await createDatabase(t, { sprint2: true });
-  insertBook(db, 'Rayuela');
+  insertLegacyBook(db, 'Rayuela');
   const before = db.prepare('SELECT * FROM books ORDER BY id').all();
 
   const again = initializeDatabase(path);
@@ -181,6 +200,7 @@ test('PG-05 init on an existing database changes neither tables nor data', async
     assert.equal(tableExists(again, 'categories'), false);
     assert.equal(tableExists(again, 'book_categories'), false);
     assert.equal(bookColumns(again).includes('index_text'), false);
+    assert.equal(bookColumns(again).includes('category_id'), false);
     assert.deepEqual(again.prepare('SELECT * FROM books ORDER BY id').all(), before);
     assert.deepEqual(getPendingMigrations(again), listMigrationFiles());
   } finally {
@@ -221,52 +241,50 @@ test('PG-08 the text columns accept null and 1 to 20000 characters and reject em
   }
 });
 
-test('PG-09 categories reject an empty name, a name over 50 characters and a repeated normalized name', async t => {
+test('PG-09 categories reject an empty name, a name over 60 characters and a repeated normalized name', async t => {
   const { db } = await createDatabase(t, { sprint2: true });
   runMigrations(db);
   const add = (name, normalized) =>
-    db.prepare('INSERT INTO categories (name, name_normalized) VALUES (?, ?)').run(name, normalized);
+    db.prepare('INSERT INTO categories (name, normalized_name) VALUES (?, ?)').run(name, normalized);
 
-  assert.doesNotThrow(() => add('x'.repeat(50), 'a'));
+  assert.doesNotThrow(() => add('x'.repeat(60), 'a'));
   assert.throws(() => add('', 'b'), /CHECK constraint failed/);
-  assert.throws(() => add('x'.repeat(51), 'c'), /CHECK constraint failed/);
+  assert.throws(() => add('x'.repeat(61), 'c'), /CHECK constraint failed/);
   assert.throws(() => add(null, 'd'), /NOT NULL constraint failed/);
   assert.throws(() => add('Otro', 'a'), /UNIQUE constraint failed/);
 });
 
-test('PG-10 deleting a book removes its links, deleting a category removes its links, never the other entity', async t => {
+test('PG-10 a category used by a book cannot be deleted and deleting books keeps the category', async t => {
   const { db } = await createDatabase(t, { sprint2: true });
   runMigrations(db);
   const bookA = insertBook(db, 'Rayuela');
   const bookB = insertBook(db, 'Ficciones');
   const ciencia = insertCategory(db, 'Ciencia');
-  const novela = insertCategory(db, 'Novela');
-  const link = (book, category) =>
-    db.prepare('INSERT INTO book_categories (book_id, category_id) VALUES (?, ?)').run(book, category);
-  [[bookA, ciencia], [bookA, novela], [bookB, novela]].forEach(([book, category]) => link(book, category));
+  db.prepare('UPDATE books SET category_id = ? WHERE id = ?').run(ciencia, bookA);
+  db.prepare('UPDATE books SET category_id = ? WHERE id = ?').run(ciencia, bookB);
   const count = sql => db.prepare(sql).get().n;
 
   db.prepare('DELETE FROM books WHERE id = ?').run(bookA);
-  assert.equal(count('SELECT COUNT(*) AS n FROM book_categories WHERE book_id = ' + bookA), 0);
-  assert.equal(count('SELECT COUNT(*) AS n FROM categories'), 2);
-  assert.equal(count('SELECT COUNT(*) AS n FROM book_categories'), 1);
-
-  db.prepare('DELETE FROM categories WHERE id = ?').run(novela);
-  assert.equal(count('SELECT COUNT(*) AS n FROM book_categories'), 0);
   assert.equal(count('SELECT COUNT(*) AS n FROM books'), 1);
-  assert.equal(count('SELECT COUNT(*) AS n FROM categories'), 1);
+  assert.equal(count('SELECT COUNT(*) AS n FROM categories'), 11);
+
+  assert.throws(() => db.prepare('DELETE FROM categories WHERE id = ?').run(ciencia), /FOREIGN KEY constraint failed/);
+  db.prepare('DELETE FROM books WHERE id = ?').run(bookB);
+  assert.doesNotThrow(() => db.prepare('DELETE FROM categories WHERE id = ?').run(ciencia));
+  assert.equal(count('SELECT COUNT(*) AS n FROM categories'), 10);
 });
 
-test('PG-11 book_categories rejects a repeated pair and references to a missing book or category', async t => {
+test('PG-11 every book requires an existing category', async t => {
   const { db } = await createDatabase(t, { sprint2: true });
   runMigrations(db);
-  const book = insertBook(db, 'Rayuela');
   const category = insertCategory(db, 'Novela');
-  const link = (bookId, categoryId) =>
-    db.prepare('INSERT INTO book_categories (book_id, category_id) VALUES (?, ?)').run(bookId, categoryId);
+  const insert = (title, categoryId) => db.prepare(
+    `INSERT INTO books (title, author, quantity, category_id, title_normalized, author_normalized)
+     VALUES (?, 'Autor', 1, ?, ?, 'autor')`
+  ).run(title, categoryId, title.toLowerCase());
 
-  assert.doesNotThrow(() => link(book, category));
-  assert.throws(() => link(book, category), /UNIQUE constraint failed/);
-  assert.throws(() => link(book + 100, category), /FOREIGN KEY constraint failed/);
-  assert.throws(() => link(book, category + 100), /FOREIGN KEY constraint failed/);
+  assert.doesNotThrow(() => insert('Rayuela', category));
+  assert.throws(() => insert('Ficciones', null), /NOT NULL constraint failed/);
+  assert.throws(() => insert('El Aleph', category + 100), /FOREIGN KEY constraint failed/);
+  assert.doesNotThrow(() => db.prepare('UPDATE books SET category_id = ? WHERE title = ?').run(category, 'Rayuela'));
 });

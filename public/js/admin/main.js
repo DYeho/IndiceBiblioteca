@@ -43,7 +43,10 @@ logoutButton?.addEventListener('click', async () => {
 const SECTION_NAMES = ['buscar', 'registrar', 'asignar', 'editar', 'digitalizar'];
 const shelves = initializeShelfAssignments();
 // Sections that reload their content every time their button is pressed.
-const onButtonPress = { asignar: () => shelves.show() };
+const onButtonPress = {
+  buscar: () => search.showAll(),
+  asignar: () => shelves.show(),
+};
 
 function showSection(name) {
   const markedButton = name === 'editar' || name === 'digitalizar' ? 'buscar' : name;
@@ -99,4 +102,5 @@ const search = initializeBookSearch({
   onDelete: (book, button) => deletion.open(book, button),
   onScan: (book) => scan.open(book),
 });
+void search.showAll();
 initializeBookRegistration();

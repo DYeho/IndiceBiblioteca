@@ -10,7 +10,7 @@ async function withApp(run) {
     const { cookie } = await app.login();
     const created = await app.request('/api/books', {
       cookie,
-      body: { title: 'Cien años de soledad', author: 'Gabriel García Márquez', description: 'Novela', quantity: 3 },
+      body: { title: 'Cien años de soledad', author: 'Gabriel García Márquez', description: 'Novela', quantity: 3, categoryId: app.categoryId() },
     });
     assert.equal(created.status, 201);
     const { data: book } = await created.json();
@@ -22,10 +22,11 @@ async function withApp(run) {
 
 const details = (app, id, cookie) => app.request(`/api/books/${id}/details`, { method: 'GET', cookie });
 const snapshot = (app) => JSON.stringify(app.db.prepare('SELECT * FROM books ORDER BY id').all());
-const addCategory = (app, bookId, name) => {
+// HU-010: cada libro tiene una sola categoría; se cambia actualizando books.category_id.
+const setCategory = (app, bookId, name) => {
   const normalized = name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-  const { lastInsertRowid } = app.db.prepare('INSERT INTO categories (name, name_normalized) VALUES (?, ?)').run(name, normalized);
-  app.db.prepare('INSERT INTO book_categories (book_id, category_id) VALUES (?, ?)').run(bookId, lastInsertRowid);
+  const { lastInsertRowid } = app.db.prepare('INSERT INTO categories (name, normalized_name) VALUES (?, ?)').run(name, normalized);
+  app.db.prepare('UPDATE books SET category_id = ? WHERE id = ?').run(lastInsertRowid, bookId);
   return Number(lastInsertRowid);
 };
 
@@ -41,7 +42,7 @@ test('PI-01 y PI-02: sin sesión responde 200 y la respuesta es la misma con ses
 
 test('PI-03: un libro completo devuelve los campos de la información y ninguna fecha ni columna normalizada', async () => {
   await withApp(async ({ app, cookie, book }) => {
-    const categoryId = addCategory(app, book.id, 'Novela');
+    const categoryId = setCategory(app, book.id, 'Novela');
     await app.request(`/api/books/${book.id}/shelf`, { method: 'PUT', cookie, body: { shelfLabel: 'A-1' } });
     await app.request(`/api/books/${book.id}/scanned-text/index`, { method: 'PUT', cookie, body: { text: 'Capítulo 1' } });
     await app.request(`/api/books/${book.id}/scanned-text/cover`, { method: 'PUT', cookie, body: { text: 'Portada' } });
@@ -63,26 +64,31 @@ test('PI-03: un libro completo devuelve los campos de la información y ninguna 
 
 test('PI-04 y PI-05: un libro sin datos opcionales devuelve nulos y categorías vacías; la cantidad 0 se devuelve', async () => {
   await withApp(async ({ app, cookie, book }) => {
-    const bare = await (await app.request('/api/books', { cookie, body: { title: 'Sin extras', author: 'Autor', quantity: 1 } })).json();
+    const bare = await (await app.request('/api/books', {
+      cookie,
+      body: { title: 'Sin extras', author: 'Autor', quantity: 1, categoryId: app.categoryId() },
+    })).json();
     const { data } = await (await details(app, bare.data.id)).json();
     assert.equal(data.description, null);
     assert.equal(data.shelfLabel, null);
-    assert.deepEqual(data.categories, []);
+    assert.deepEqual(data.categories, [{ id: app.categoryId(), name: 'Literatura' }]);
     assert.equal(data.indexText, null);
     assert.equal(data.coverText, null);
 
-    await app.request(`/api/books/${book.id}`, { method: 'PUT', cookie, body: { title: 'Cien años de soledad', author: 'Gabriel García Márquez', quantity: 0 } });
+    await app.request(`/api/books/${book.id}`, {
+      method: 'PUT',
+      cookie,
+      body: { title: 'Cien años de soledad', author: 'Gabriel García Márquez', quantity: 0, categoryId: app.categoryId() },
+    });
     assert.equal((await (await details(app, book.id)).json()).data.quantity, 0);
   });
 });
 
-test('PI-06: las categorías van ordenadas por nombre normalizado e identificador', async () => {
+test('PI-06: la categoría del libro se devuelve con su identificador y su nombre', async () => {
   await withApp(async ({ app, book }) => {
-    addCategory(app, book.id, 'Zoología');
-    addCategory(app, book.id, 'Árbol');
-    addCategory(app, book.id, 'Biología');
+    const categoryId = setCategory(app, book.id, 'Zoología');
     const { data } = await (await details(app, book.id)).json();
-    assert.deepEqual(data.categories.map((category) => category.name), ['Árbol', 'Biología', 'Zoología']);
+    assert.deepEqual(data.categories, [{ id: categoryId, name: 'Zoología' }]);
     assert.deepEqual(Object.keys(data.categories[0]).sort(), ['id', 'name']);
   });
 });
@@ -110,7 +116,11 @@ test('PI-08 y PI-09: un libro inexistente, un id inválido o un libro eliminado 
 
 test('PI-10: la consulta refleja los datos vigentes tras editar, asignar estante y guardar un texto', async () => {
   await withApp(async ({ app, cookie, book }) => {
-    await app.request(`/api/books/${book.id}`, { method: 'PUT', cookie, body: { title: 'Título nuevo', author: 'Autor nuevo', quantity: 7 } });
+    await app.request(`/api/books/${book.id}`, {
+      method: 'PUT',
+      cookie,
+      body: { title: 'Título nuevo', author: 'Autor nuevo', quantity: 7, categoryId: app.categoryId() },
+    });
     await app.request(`/api/books/${book.id}/shelf`, { method: 'PUT', cookie, body: { shelfLabel: 'B-2' } });
     await app.request(`/api/books/${book.id}/scanned-text/cover`, { method: 'PUT', cookie, body: { text: 'nueva portada' } });
     const { data } = await (await details(app, book.id)).json();
@@ -133,7 +143,7 @@ test('PI-11: la ruta no modifica ningún dato', async () => {
 test('PI-12 y PI-13: GET /api/books/:id sigue exigiendo sesión y las rutas existentes no devuelven categorías ni textos', async () => {
   await withApp(async ({ app, cookie, book }) => {
     await app.request(`/api/books/${book.id}/scanned-text/index`, { method: 'PUT', cookie, body: { text: 'secreto del índice' } });
-    addCategory(app, book.id, 'Novela');
+    setCategory(app, book.id, 'Novela');
 
     assert.equal((await app.request(`/api/books/${book.id}`, { method: 'GET' })).status, 401);
     const full = (await (await app.request(`/api/books/${book.id}`, { method: 'GET', cookie })).json()).data;

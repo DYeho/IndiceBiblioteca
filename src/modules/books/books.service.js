@@ -3,9 +3,12 @@ import { validationError, conflict, notFound, ocrNoText } from '../../utils/erro
 const MAX_TITLE_LENGTH = 200;
 const MAX_AUTHOR_LENGTH = 150;
 const MAX_DESCRIPTION_LENGTH = 2000;
+const MAX_CATEGORY_LENGTH = 60;
+const ADMIN_SEARCH_PAGE_SIZE = 10;
 const MIN_BOOK_QUANTITY = 1;
 const MAX_BOOK_QUANTITY = 999;
 const DUPLICATE_MESSAGE = 'Ese libro ya existe. Edite el libro existente.';
+const DUPLICATE_CATEGORY_MESSAGE = 'Ya existe una categoría con ese nombre.';
 
 export const MAX_SEARCH_LENGTH = 200; // D-06
 export const MAX_SHELF_LABEL_LENGTH = 30; // RN-S03
@@ -42,12 +45,19 @@ const SEARCH_MESSAGES = {
   tooLong: `El texto de búsqueda no puede superar ${MAX_SEARCH_LENGTH} caracteres.`,
   repeated: 'El texto de búsqueda debe enviarse una sola vez.',
 };
+const ADMIN_SEARCH_MESSAGES = {
+  repeatedQuery: 'El texto de búsqueda debe enviarse una sola vez.',
+  invalidQuery: 'Escriba un texto de búsqueda válido.',
+  tooLongQuery: `El texto de búsqueda no puede superar ${MAX_SEARCH_LENGTH} caracteres.`,
+  invalidCategory: 'Seleccione una categoría válida.',
+  invalidPage: 'La página debe ser un entero positivo.',
+};
 
 function characterCount(value) {
   return Array.from(value).length;
 }
 
-function validateBook(input, normalizeText, { editing = false } = {}) {
+function validateBook(input, normalizeText, repository, { editing = false } = {}) {
   const values = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
   const fields = {};
   const title = typeof values.title === 'string' ? values.title.trim() : '';
@@ -94,6 +104,15 @@ function validateBook(input, normalizeText, { editing = false } = {}) {
       : 'La cantidad inicial debe ser un número entero entre 1 y 999.';
   }
 
+  let categoryId = null;
+  if (!Number.isSafeInteger(values.categoryId) || values.categoryId < 1) {
+    fields.categoryId = 'La categoría es obligatoria.';
+  } else if (repository.findCategoryById(values.categoryId) === null) {
+    fields.categoryId = 'La categoría seleccionada no existe.';
+  } else {
+    categoryId = values.categoryId;
+  }
+
   if (editing && Object.hasOwn(values, 'shelfLabel')) {
     fields.shelfLabel = 'El estante no se modifica desde la edición. Use “Asignar estantes”.';
   }
@@ -102,7 +121,7 @@ function validateBook(input, normalizeText, { editing = false } = {}) {
     throw validationError('Los datos del libro no son válidos.', fields);
   }
 
-  return { title, author, description, quantity: values.quantity, titleNormalized, authorNormalized };
+  return { title, author, description, quantity: values.quantity, categoryId, titleNormalized, authorNormalized };
 }
 
 function saveBook(write) {
@@ -114,11 +133,26 @@ function saveBook(write) {
   }
 }
 
+function saveCategory(write) {
+  try {
+    return write();
+  } catch (error) {
+    if (error?.code === 'SQLITE_CONSTRAINT_UNIQUE') throw conflict(DUPLICATE_CATEGORY_MESSAGE);
+    throw error;
+  }
+}
+
 export function createBooksService({ repository, normalizeText, ocrEngine }) {
   if (
     !repository ||
     typeof repository.findByNormalizedKey !== 'function' ||
     typeof repository.insert !== 'function' ||
+    typeof repository.findCategoryById !== 'function' ||
+    typeof repository.findCategoryByNormalizedName !== 'function' ||
+    typeof repository.listCategories !== 'function' ||
+    typeof repository.insertCategory !== 'function' ||
+    typeof repository.searchAdmin !== 'function' ||
+    typeof repository.countAdminSearch !== 'function' ||
     typeof normalizeText !== 'function'
   ) {
     throw new TypeError('A books repository and text normalizer are required.');
@@ -139,7 +173,7 @@ export function createBooksService({ repository, normalizeText, ocrEngine }) {
 
   return {
     registerBook(input) {
-      const book = validateBook(input, normalizeText);
+      const book = validateBook(input, normalizeText, repository);
       checkDuplicate(book);
       return saveBook(() => repository.insert(book));
     },
@@ -218,12 +252,43 @@ export function createBooksService({ repository, normalizeText, ocrEngine }) {
 
     editBook(rawId, input) {
       const { id } = requireBook(rawId);
-      const book = validateBook(input, normalizeText, { editing: true });
+      const book = validateBook(input, normalizeText, repository, { editing: true });
       checkDuplicate(book, id);
 
       const updatedBook = saveBook(() => repository.update(id, book));
       if (updatedBook === null) throw notFound(BOOK_NOT_FOUND_MESSAGE);
       return updatedBook;
+    },
+
+    listCategories() {
+      return repository.listCategories();
+    },
+
+    registerCategory(input) {
+      const values = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+      if (typeof values.name !== 'string') {
+        throw validationError('La categoría no es válida.', { name: 'El nombre de la categoría es obligatorio.' });
+      }
+
+      const name = values.name.trim();
+      if (!name) {
+        throw validationError('La categoría no es válida.', { name: 'El nombre de la categoría es obligatorio.' });
+      }
+      if (characterCount(name) > MAX_CATEGORY_LENGTH) {
+        throw validationError('La categoría no es válida.', {
+          name: `La categoría no puede superar ${MAX_CATEGORY_LENGTH} caracteres.`,
+        });
+      }
+
+      const normalizedName = normalizeText(name);
+      if (!normalizedName) {
+        throw validationError('La categoría no es válida.', { name: 'El nombre de la categoría es obligatorio.' });
+      }
+      if (repository.findCategoryByNormalizedName(normalizedName)) {
+        throw conflict(DUPLICATE_CATEGORY_MESSAGE);
+      }
+
+      return saveCategory(() => repository.insertCategory({ name, normalizedName }));
     },
 
     /**
@@ -309,6 +374,66 @@ export function createBooksService({ repository, normalizeText, ocrEngine }) {
 
       const books = repository.search(normalized);
       return { books, total: books.length };
+    },
+
+    searchAdminBooks(rawQuery) {
+      const values = rawQuery && typeof rawQuery === 'object' && !Array.isArray(rawQuery) ? rawQuery : {};
+      const fields = {};
+      let text = null;
+      let categoryId = null;
+      let requestedPage = 1;
+
+      if (Array.isArray(values.q)) {
+        fields.q = ADMIN_SEARCH_MESSAGES.repeatedQuery;
+      } else if (values.q !== undefined && typeof values.q !== 'string') {
+        fields.q = ADMIN_SEARCH_MESSAGES.invalidQuery;
+      } else if (typeof values.q === 'string' && values.q.trim() !== '') {
+        const trimmed = values.q.trim();
+        if (characterCount(trimmed) > MAX_SEARCH_LENGTH) {
+          fields.q = ADMIN_SEARCH_MESSAGES.tooLongQuery;
+        } else {
+          text = normalizeText(trimmed);
+          if (!text) fields.q = ADMIN_SEARCH_MESSAGES.invalidQuery;
+        }
+      }
+
+      if (Array.isArray(values.categoryId)) {
+        fields.categoryId = ADMIN_SEARCH_MESSAGES.invalidCategory;
+      } else if (values.categoryId !== undefined && values.categoryId !== '') {
+        if (typeof values.categoryId !== 'string' || !/^[1-9]\d*$/.test(values.categoryId)) {
+          fields.categoryId = ADMIN_SEARCH_MESSAGES.invalidCategory;
+        } else {
+          categoryId = Number(values.categoryId);
+          if (!Number.isSafeInteger(categoryId) || repository.findCategoryById(categoryId) === null) {
+            fields.categoryId = ADMIN_SEARCH_MESSAGES.invalidCategory;
+          }
+        }
+      }
+
+      if (Array.isArray(values.page) || (values.page !== undefined && (
+        typeof values.page !== 'string' || !/^[1-9]\d*$/.test(values.page)
+      ))) {
+        fields.page = ADMIN_SEARCH_MESSAGES.invalidPage;
+      } else if (values.page !== undefined) {
+        requestedPage = Number(values.page);
+        if (!Number.isSafeInteger(requestedPage)) fields.page = ADMIN_SEARCH_MESSAGES.invalidPage;
+      }
+
+      if (Object.keys(fields).length > 0) {
+        throw validationError('Los filtros de búsqueda no son válidos.', fields);
+      }
+
+      const total = repository.countAdminSearch({ text, categoryId });
+      const totalPages = Math.ceil(total / ADMIN_SEARCH_PAGE_SIZE);
+      const page = Math.min(requestedPage, Math.max(totalPages, 1));
+      const books = repository.searchAdmin({
+        text,
+        categoryId,
+        limit: ADMIN_SEARCH_PAGE_SIZE,
+        offset: (page - 1) * ADMIN_SEARCH_PAGE_SIZE,
+      });
+
+      return { books, total, page, pageSize: ADMIN_SEARCH_PAGE_SIZE, totalPages };
     },
   };
 }

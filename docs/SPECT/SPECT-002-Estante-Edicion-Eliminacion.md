@@ -37,12 +37,12 @@ La numeración continúa la de SPEC-001 (última: D-13).
 | D-14 | Las listas de asignación de estante (libros sin estante y libros con estante) son la única excepción al principio «no existe listado del catálogo» (SPEC-000 §10 #2). Solo la Administración con sesión las consulta. Los estudiantes no tienen ningún listado. Se propone actualizar SPEC-000 (Anexo B). |
 | D-15 | Las listas se obtienen con `GET /api/shelf-assignments?status=unassigned\|assigned`, y el estante se asigna con `PUT /api/books/:id/shelf`. `GET /api/books?q=` sigue público, con `q` obligatorio y sin listado. |
 | D-16 | `GET /api/books/:id` existe solo para la Administración, para llenar el formulario de edición (la búsqueda no devuelve la descripción). No es la capacidad 7 y no se expone a los estudiantes. |
-| D-17 | La edición usa `PUT /api/books/:id` con los cuatro datos editables. Si el cuerpo trae `shelfLabel`, se rechaza con 400. Una descripción ausente, nula o vacía borra la descripción guardada. Los demás campos desconocidos se ignoran, igual que en el registro. |
+| D-17 | La edición usa `PUT /api/books/:id` con los datos editables: título, autor, categoría, descripción y cantidad. Si el cuerpo trae `shelfLabel`, se rechaza con 400. Una descripción ausente, nula o vacía borra la descripción guardada. Los demás campos desconocidos se ignoran, igual que en el registro. |
 | D-18 | `updated_at` cambia solo cuando cambia algún dato. Guardar valores idénticos a los guardados, o asignar la misma etiqueta de estante, responde 200 sin modificar `updated_at`. |
 | D-19 | `DELETE /api/books/:id` responde 204 sin cuerpo, o 404 si el libro no existe. Es un borrado físico en una sola sentencia. |
 | D-20 | Un identificador que no sea un entero positivo se trata como un libro inexistente (404 `NOT_FOUND`), no como un error de formato. |
 | D-21 | En las rutas con identificador, el orden de comprobaciones es: existencia del libro → validación del cuerpo → duplicado. El 404 prevalece sobre el 400. |
-| D-22 | No hay cambios de esquema ni migraciones. `schema_migrations` sigue vacía (esto corrige SPEC-001 D-11, que preveía la primera migración en el Sprint 2). La tarea de verificación previa (T-28) confirma que las restricciones necesarias ya existen. |
+| D-22 | En el Sprint 2 no se cambió el esquema. HU-010 agrega después `categories` y `books.category_id`, y una migración idempotente para conservar los libros existentes, registrada en `schema_migrations`. |
 | D-23 | `admin/index.html` pasa de dos a cuatro secciones: «Buscar libros», «Registrar libro», «Asignar estantes» y «Editar libro». Esta última no tiene botón propio en el encabezado: se abre desde «Editar» en una tarjeta. |
 | D-24 | La confirmación de eliminación usa el elemento `<dialog>` nativo. El backend no exige ningún token de confirmación (la confirmación es de interfaz, SPEC-000 §10 #7). |
 | D-25 | Al guardar una edición o al eliminar un libro, se vuelve a «Buscar libros» y se repite la última búsqueda, para que la lista refleje la base de datos. Un libro editado puede dejar de coincidir con el texto buscado. |
@@ -56,7 +56,7 @@ La numeración continúa la de SPEC-001 (última: D-13).
 
 - Verificación previa: ejecutar la suite de pruebas del Sprint 1 y confirmar las restricciones del esquema (T-27 y T-28).
 - HU-003: listas de libros sin estante y con estante, asignación y cambio de la etiqueta de estante.
-- HU-004: lectura de un libro por identificador (solo Administración) y edición de título, autor, descripción y cantidad.
+- HU-004: lectura de un libro por identificador (solo Administración) y edición de título, autor, categoría, descripción y cantidad.
 - HU-005: eliminación de un libro con confirmación previa.
 - Acciones «Editar» y «Eliminar» en la tarjeta del administrador (cierre parcial de HU-006 CA-010).
 - Componentes de interfaz nuevos: botón de peligro, diálogo de confirmación, menú de opciones y fila de lista de asignación.
@@ -70,7 +70,7 @@ La numeración continúa la de SPEC-001 (última: D-13).
 - Otras opciones del menú de tres puntos.
 - Papelera, deshacer, historial o auditoría de cambios y eliminaciones.
 - Control de concurrencia entre cuentas (gana la última escritura).
-- Campos adicionales (ISBN, editorial, año, categoría, portada), digitalización del índice o la portada (HU-008) y filtrado por categoría (HU-009).
+- Campos adicionales (ISBN, editorial, año, portada), digitalización del índice o la portada (HU-008), filtrado por categoría (HU-010) y filtrado con IA (HU-009).
 - Un mecanismo de ejecución de migraciones (no hace falta mientras no haya migraciones, D-22).
 - Despliegue, configuración de Nginx y respaldos (SPEC-000 §8.3).
 
@@ -117,14 +117,14 @@ No se crean directorios nuevos. Se añaden y modifican archivos dentro de direct
 | ID | Regla |
 |---|---|
 | RN-E01 | Solo la Administración con sesión válida lee un libro por identificador y lo edita. |
-| RN-E02 | Los datos editables son título, autor, descripción y cantidad. El estante no se edita aquí: se cambia únicamente con HU-003. |
-| RN-E03 | Título y autor son obligatorios: tras quitar espacios al inicio y al final miden de 1 a 200 (título) y de 1 a 150 (autor), y su texto normalizado no queda vacío. La descripción es opcional, de hasta 2000 caracteres; vacía o solo con espacios se guarda como «sin descripción». |
+| RN-E02 | Los datos editables son título, autor, categoría, descripción y cantidad. El estante no se edita aquí: se cambia únicamente con HU-003. |
+| RN-E03 | Título, autor y categoría son obligatorios. Título y autor: tras quitar espacios al inicio y al final miden de 1 a 200 y de 1 a 150, y su texto normalizado no queda vacío. La descripción es opcional, de hasta 2000 caracteres; vacía o solo con espacios se guarda como «sin descripción». |
 | RN-E04 | La cantidad se edita escribiendo el valor total nuevo: un entero de 0 a 999. No se suma ni se resta. Un libro con cantidad 0 sigue registrado y solo se retira eliminándolo. |
 | RN-E05 | No pueden existir dos libros con el mismo título y autor, comparados con los textos normalizados (RN-T01). Al editar, el libro no se compara consigo mismo. Se verifica en el servicio y con la restricción `UNIQUE` de la base de datos. |
 | RN-E06 | Si algún dato es inválido, no se guarda ningún cambio. |
 | RN-E07 | Editar actualiza `updated_at` solo si cambia algún dato (D-18). `id` y `created_at` nunca cambian. No se guarda historial de cambios. |
 | RN-E08 | Editar un libro no modifica otros libros ni su estante. |
-| RN-E09 | La edición reemplaza los cuatro datos con lo enviado. La interfaz siempre envía los cuatro. |
+| RN-E09 | La edición reemplaza los cinco datos editables con lo enviado. La interfaz siempre envía los cinco. |
 
 ### 4.3. Eliminación (HU-005)
 
@@ -147,23 +147,24 @@ No se crean directorios nuevos. Se añaden y modifican archivos dentro de direct
 
 ## 5. Modelo de datos
 
-### 5.1. Sin cambios estructurales
+### 5.1. Cambios posteriores de HU-010
 
-No se crean ni modifican tablas ni columnas (D-22). `schema.sql` no cambia y `schema_migrations` sigue vacía.
+HU-010 agrega la tabla `categories` y la columna obligatoria `books.category_id`. `scripts/init-db.js` aplica una migración idempotente: conserva los libros existentes, les asigna «Otros» y registra el cambio en `schema_migrations`.
 
 ### 5.2. Uso de las columnas existentes
 
 | Columna de `books` | Uso en este sprint |
 |---|---|
 | `shelf_label` | Nulo = sin estante. La asignación guarda la etiqueta recortada, de 1 a 30 caracteres. |
-| `title`, `author`, `description`, `quantity` | Editables (HU-004). `quantity` entre 0 y 999. |
+| `category_id` | Obligatorio, clave foránea al catálogo de categorías (HU-010). |
+| `title`, `author`, `category_id`, `description`, `quantity` | Editables (HU-004). `quantity` entre 0 y 999. |
 | `title_normalized`, `author_normalized` | El servicio los recalcula cada vez que se edita el título o el autor. |
 | `updated_at` | Se actualiza al cambiar algún dato, con el mismo formato de fecha que `created_at`. |
 | `id`, `created_at` | No cambian nunca. |
 
 ### 5.3. Verificación previa (T-28)
 
-SPEC-001 §5.2 define como restricciones: `quantity` entre 0 y 999, `shelf_label` de 1 a 30 caracteres cuando existe y `UNIQUE (title_normalized, author_normalized)`. Antes de empezar HU-003 se comprueba en `schema.sql` que esas restricciones están. Si alguna falta, el trabajo se detiene y se decide cómo aplicarla, porque todavía no existe un ejecutor de migraciones (SPEC-000 §4.11). No se improvisa un mecanismo.
+La verificación previa T-28 confirmó las restricciones de cantidad, estante y duplicados existentes. HU-010 añade una migración transaccional para las bases de datos ya creadas, con asignación de categoría «Otros» a los registros anteriores.
 
 ### 5.4. Notas
 
@@ -174,7 +175,7 @@ SPEC-001 §5.2 define como restricciones: `quantity` entre 0 y 999, `shelf_label
 
 Formato de éxito y de error según SPEC-000 §4.7. Todas las rutas son JSON. Las solicitudes que modifican exigen `Content-Type: application/json` y `Origin` permitido (SPEC-001 §8.2), incluido `DELETE`. Todas las rutas de este sprint exigen sesión de Administración, también las de lectura. Las comprobaciones comunes (sesión, origen, tipo de contenido) son las de SPEC-001 §6.2 y §6.6.
 
-Representación de un libro (se llama «libro completo» en las tablas): `id`, `title`, `author`, `description` (nulo si no hay), `quantity`, `shelfLabel` (nulo si no tiene), `createdAt` y `updatedAt`. Nunca incluye las columnas normalizadas.
+Representación de un libro (se llama «libro completo» en las tablas): `id`, `title`, `author`, `categoryId`, `category`, `description` (nulo si no hay), `quantity`, `shelfLabel` (nulo si no tiene), `createdAt` y `updatedAt`. Nunca incluye las columnas normalizadas.
 
 ### 6.1. `GET /api/shelf-assignments?status=` (HU-003)
 
@@ -219,7 +220,7 @@ Esta ruta no es pública (D-16). La consulta pública de detalle se definirá co
 
 ### 6.4. `PUT /api/books/:id` (HU-004)
 
-**Entrada:** `title`, `author`, `description` (opcional) y `quantity`. El cuerpo debe ser un objeto JSON.
+**Entrada:** `title`, `author`, `categoryId`, `description` (opcional) y `quantity`. El cuerpo debe ser un objeto JSON.
 
 **Orden de comprobaciones:** comprobaciones comunes → existencia del libro → validación → duplicado (D-21).
 
@@ -229,6 +230,7 @@ Esta ruta no es pública (D-16). La consulta pública de detalle se definirá co
 |---|---|---|
 | `title` | Texto, de 1 a 200 caracteres tras recortar, normalizado no vacío. | «El título es obligatorio.» / «El título no puede superar 200 caracteres.» |
 | `author` | Texto, de 1 a 150 caracteres tras recortar, normalizado no vacío. | «El autor es obligatorio.» / «El autor no puede superar 150 caracteres.» |
+| `categoryId` | Obligatoria; debe identificar una categoría existente. | «La categoría es obligatoria.» / «La categoría seleccionada no existe.» |
 | `description` | Ausente, nulo o texto. Si es texto, máximo 2000 tras recortar. Vacío se guarda como nulo. | «La descripción no puede superar 2000 caracteres.» |
 | `quantity` | Obligatoria. Debe ser un número entero JSON de 0 a 999. Un texto como `"5"` no es válido. | Ausente: «La cantidad es obligatoria.» Inválida: «La cantidad debe ser un número entero entre 0 y 999.» |
 | `shelfLabel` | No permitido. Si la clave está presente, con cualquier valor (incluso nulo), se rechaza (D-17). | «El estante no se modifica desde la edición. Use “Asignar estantes”.» |
@@ -320,6 +322,7 @@ Al pulsar «Editar» se muestra la sección con «Cargando…» y se consulta `G
 |---|---|
 | Título | Etiqueta «Título», obligatorio, `maxlength` 200. |
 | Autor | Etiqueta «Autor», obligatorio, `maxlength` 150. |
+| Categoría | Obligatoria, selector del catálogo. Permite crear una categoría nueva desde el formulario (HU-010). |
 | Descripción | Etiqueta «Descripción (opcional)», área de texto, `maxlength` 2000. |
 | Cantidad | Etiqueta «Cantidad». Campo de texto con teclado numérico, no `type="number"`, para que un texto no numérico reciba el mensaje correcto. |
 | Estante | Solo lectura: «Estante: …» o «Estante no asignado», con la nota «El estante se cambia en “Asignar estantes”.» |
@@ -329,7 +332,7 @@ Los campos se llenan con los valores actuales. El formulario usa `novalidate`, c
 
 | Situación | Resultado |
 |---|---|
-| Éxito (200) | Vuelve a «Buscar libros», repite la última búsqueda (D-25) y muestra «Libro actualizado correctamente: «título» de autor, N ejemplares.» (singular: «1 ejemplar»). El foco va a la zona de mensajes. |
+| Éxito (200) | Vuelve a «Buscar libros», repite la última búsqueda (D-25) y muestra «Libro actualizado correctamente: «título» de autor, categoría «categoría», N ejemplares.» (singular: «1 ejemplar»). El foco va a la zona de mensajes. |
 | 400 | Cada mensaje junto a su campo, con `aria-describedby`. Resumen de error. El foco va al primer campo inválido. Se conservan los valores. |
 | 409 | Alerta «Ese libro ya existe. Edite el libro existente.» Se conservan los valores. |
 | 404 (al cargar o al guardar) | «El libro no existe.» Vuelve a «Buscar libros» y repite la búsqueda. |
@@ -409,9 +412,9 @@ Pruebas con `node:test` y `node:assert`, sin frameworks nuevos. Se usa `tests/te
 | PE-01 | Sin sesión, `GET` y `PUT /api/books/:id`: 401 y nada cambia. | HU-004 CA-008 |
 | PE-02 | `GET /api/books/:id` con sesión: 200 con todos los campos, con `description` nula si no tiene. | CA-001 |
 | PE-03 | `GET` de un libro inexistente o con `id` inválido: 404. | CA-007 |
-| PE-04 | `PUT` válido de uno o más datos: 200. Los datos devueltos coinciden con los enviados (recortados) y persisten tras reabrir la base. | CA-002 |
+| PE-04 | `PUT` válido de uno o más datos: 200. Los datos devueltos, incluida la categoría seleccionada, coinciden con los enviados (recortados) y persisten tras reabrir la base. | CA-002 |
 | PE-05 | Cantidad 0: 200. El libro sigue registrado y aparece en la búsqueda con cantidad 0. | CA-003 |
-| PE-06 | Título o autor ausente, vacío o solo espacios, o cantidad ausente: 400 con los campos correspondientes. Todo vacío: los tres campos. Nada cambia. | CA-004 |
+| PE-06 | Título, autor o categoría ausente, título o autor vacío o solo espacios, o cantidad ausente: 400 con los campos correspondientes. Todo vacío: los cuatro campos. Nada cambia. | CA-004 |
 | PE-07 | Cantidad -1, 1.5, `"5"`, `"abc"`, nula o 1000: 400 con `fields.quantity`. Cantidades 0 y 999: 200. | CA-005 |
 | PE-08 | Límites de longitud: título 200 sí y 201 no, autor 150 y 151, descripción 2000 y 2001. | CA-004 |
 | PE-09 | Descripción ausente, nula, vacía o solo espacios: 200 y `description` nula (borra la anterior). | RN-E09 |
@@ -477,7 +480,7 @@ Cada paso lo ejecuta una persona. El resultado lo registra quien lo ejecutó (SP
 
 | Paso | Acción | Resultado esperado |
 |---|---|---|
-| V-39 | En la búsqueda del administrador, pulsar «Editar» en un libro. | Formulario con título, autor, descripción y cantidad actuales. |
+| V-39 | En la búsqueda del administrador, pulsar «Editar» en un libro. | Formulario con título, autor, categoría, descripción y cantidad actuales. |
 | V-40 | Modificar uno o más datos con valores válidos y guardar. | Mensaje de confirmación. La búsqueda muestra los datos nuevos. Persisten tras reiniciar. |
 | V-41 | Guardar con cantidad 0. | Se guarda y la tarjeta muestra «agotado». |
 | V-42 | Vaciar título, autor o cantidad (y probar solo espacios). | Mensajes por campo. No se guarda nada. |

@@ -14,6 +14,9 @@ export function createPublicBooksView({ resultsContainer }) {
 
       card.append(createElement('h2', { className: 'book-card-title', text: book.title }));
       card.append(createElement('p', { className: 'book-card-author', text: book.author }));
+      if (book.category) {
+        card.append(createElement('p', { className: 'book-card-category', text: `Categoría: ${book.category}` }));
+      }
 
       if (book.shelfLabel) {
         card.append(createElement('p', { className: 'book-card-shelf', text: `Estante ${book.shelfLabel}` }));

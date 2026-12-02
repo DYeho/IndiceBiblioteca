@@ -8,7 +8,7 @@ Como administrador de biblioteca o estudiante, quiero ver la información de un 
 ### CA-001-Abrir la información desde la búsqueda
 **Dado** que una persona (con o sin sesión) tiene resultados de búsqueda o de filtro por categoría (HU-009) en la página que le corresponde,
 **cuando** selecciona la opción "Ver información" de un libro,
-**entonces** el sistema abre un panel sobre la misma página con el título, autor, descripción, categorías, estante y cantidad de ese libro.
+**entonces** el sistema abre un panel sobre la misma página de búsqueda con el título, autor, categoría, descripción, estante y cantidad de ese libro.
 
 ### CA-002-Libro sin descripción
 **Dado** que el libro no tiene descripción registrada,
@@ -62,7 +62,7 @@ Como administrador de biblioteca o estudiante, quiero ver la información de un 
 
 ## Reglas del Negocio
 RN-001: Ver la información es de solo lectura y no modifica ningún dato. Cualquier persona puede hacerlo sin cuenta ni sesión. El administrador la abre desde su página de búsqueda en el área de administración, que exige sesión válida (ver HU-001).
-RN-002: La información de un libro incluye título, autor, descripción, categorías, estante y cantidad, y además el texto del índice y el texto de la portada cuando existen.
+RN-002: La información de un libro incluye título, autor, categoría, descripción, estante y cantidad, y además el texto del índice y el texto de la portada cuando existen.
 RN-003: Estudiantes y administradores ven los mismos datos. Las opciones "Editar" y "Eliminar" solo se muestran a la Administración con sesión válida.
 RN-004: Cuando un dato no existe, se muestra así: descripción vacía como "Sin descripción", sin categorías como "Sin categorías", estante sin asignar como "Estante no asignado", cantidad 0 con la marca "agotado". El texto del índice y el de la portada ausentes no se muestran; no aparece su sección.
 RN-005: Los textos se muestran como texto plano: no se interpreta formato ni código HTML. Se respetan los saltos de línea.
@@ -72,12 +72,13 @@ RN-007: La información se presenta en un panel sobre la página de búsqueda o 
 ## Dependencias
 * SPEC-000-foundation v2.3 (stack, estructura, seguridad y convenciones). Esta historia no exige cambios en la estructura de directorios.
 * HU-002-Registrar Libro físico (deben existir libros registrados con título, autor y cantidad).
-* HU-006-Búsqueda de libros por nombre o autor: la opción "Ver información" parte de sus resultados y de los del filtro por categoría (HU-009).
+* HU-010-Categorizar libros (la categoría se muestra en el detalle).
+* HU-006-Búsqueda de libros por nombre o autor: la opción "Ver información" parte de sus resultados y de los del filtro por categoría (HU-010).
 * HU-001-Inicio de sesión (necesaria para la página de búsqueda del administrador).
 * HU-003-Organizar libros por estante: provee el estante que se muestra.
 * HU-004-Editar Libros registrados: provee la descripción vigente, y "Editar" se ofrece desde el mismo punto de entrada. HU-005-Eliminar libro hace lo mismo con "Eliminar".
 * HU-008-Digitalizar índice y portada: es el origen del texto del índice y de la portada. Es posterior al MVP, y hasta entonces no existe ninguna forma de cargarlos.
-* HU-009-Filtrar lista de libros por categoría: provee las categorías que se muestran. Es posterior al MVP, y hasta entonces los libros no tienen categorías.
+* HU-010-Categorizar libros: provee la categoría que se muestra. Cada libro tiene una categoría obligatoria.
 * Tabla `books` en SQLite: SPEC-003 debe reservar campos opcionales para el texto del índice y el de la portada, aunque su carga llegue después.
 
 ## Fuera de Alcance

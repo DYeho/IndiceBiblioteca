@@ -22,6 +22,25 @@ export function createBooksController({ service }) {
       }
     },
 
+    /** GET /api/categories (público, HU-010) */
+    listCategories(req, res, next) {
+      try {
+        res.json({ data: service.listCategories() });
+      } catch (error) {
+        next(error);
+      }
+    },
+
+    /** POST /api/categories (solo Administración, HU-010) */
+    createCategory(req, res, next) {
+      try {
+        const category = service.registerCategory(req.body);
+        res.status(201).json({ data: category });
+      } catch (error) {
+        next(error);
+      }
+    },
+
     getById(req, res, next) {
       try {
         const book = service.getBookById(req.params.id);
@@ -105,6 +124,15 @@ export function createBooksController({ service }) {
       try {
         const { books, total } = service.searchBooks(req.query.q);
         res.json({ data: books, meta: { total } });
+      } catch (error) {
+        next(error);
+      }
+    },
+
+    searchAdmin(req, res, next) {
+      try {
+        const { books, total, page, pageSize, totalPages } = service.searchAdminBooks(req.query);
+        res.json({ data: books, meta: { total, page, pageSize, totalPages } });
       } catch (error) {
         next(error);
       }

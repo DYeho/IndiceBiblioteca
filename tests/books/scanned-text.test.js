@@ -13,7 +13,7 @@ async function withApp(options, run) {
     const { cookie } = await app.login();
     const created = await app.request('/api/books', {
       cookie,
-      body: { title: 'Cien años de soledad', author: 'Gabriel García Márquez', quantity: 1 },
+      body: { title: 'Cien años de soledad', author: 'Gabriel García Márquez', quantity: 1, categoryId: app.categoryId() },
     });
     assert.equal(created.status, 201);
     const { data: book } = await created.json();

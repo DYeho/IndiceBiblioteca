@@ -125,6 +125,12 @@ export async function createTestApp(options = {}) {
         headers: { 'Content-Type': undefined, ...headers },
       });
     },
+    /** Id de una categoría inicial (HU-010), para registrar libros en los tests. */
+    categoryId(name = 'Literatura') {
+      const row = db.prepare('SELECT id FROM categories WHERE name = ?').get(name);
+      if (!row) throw new Error(`Unknown category: ${name}`);
+      return row.id;
+    },
     async login() {
       const response = await this.request('/api/auth/login', { body: credentials });
       if (response.status !== 200) throw new Error(`Login failed: ${response.status}`);

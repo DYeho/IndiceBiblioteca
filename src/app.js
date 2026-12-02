@@ -16,7 +16,9 @@ import { createBooksService } from './modules/books/books.service.js';
 import { createBooksController } from './modules/books/books.controller.js';
 import {
   registerBooksRoutes,
+  registerBookCategoryRoutes,
   registerBookSearchRoutes,
+  registerAdminBookSearchRoutes,
   registerBookShelfRoutes,
   registerBookEditRoutes,
   registerBookDeleteRoutes,
@@ -96,6 +98,9 @@ export function createApp({ env, db, routers = {}, sessionOptions, bcryptCost, a
   // HU-008: the scanned text is the only JSON body allowed up to 128 kB (D-40). The session is checked
   // first and the larger reader applies to this route only; every other route keeps the 16 kB limit.
   api.put('/books/:id/scanned-text/:section', requireAdminSession, express.json({ limit: '128kb' }));
+  // HU-010: category management and the paginated administrator search check the session before the body.
+  api.post('/categories', requireAdminSession);
+  api.get('/admin/books', requireAdminSession);
   if (!routers.books) {
     api.get('/books/:id', requireAdminSession);
     api.put('/books/:id', requireAdminSession, express.json({ limit: '16kb', strict: false }));
@@ -118,6 +123,14 @@ export function createApp({ env, db, routers = {}, sessionOptions, bcryptCost, a
   const booksController = createBooksController({
     service: createBooksService({ repository: createBooksRepository(db), normalizeText, ocrEngine }),
   });
+  api.use(
+    '/categories',
+    registerBookCategoryRoutes(express.Router(), { requireAdmin: requireAdminSession, controller: booksController }),
+  );
+  api.use(
+    '/admin/books',
+    registerAdminBookSearchRoutes(express.Router(), { requireAdmin: requireAdminSession, controller: booksController }),
+  );
   let booksRouter = routers.books;
   if (!booksRouter) {
     booksRouter = registerBooksRoutes(express.Router(), { requireAdmin, controller: booksController });
