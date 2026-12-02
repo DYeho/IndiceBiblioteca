@@ -1,9 +1,8 @@
 import { request, ApiError } from '../shared/api.js';
 import { createElement, setBusy, showMessage } from '../shared/utils.js';
 import { initializeBookRegistration, initializeBookSearch } from './books.js';
-import { initializeBookEdit } from './book-edit.js';
 import { initializeShelfAssignments } from './shelves.js';
-import { initializeBookDelete } from './book-delete.js';
+import { initializeScan } from './scan.js';
 
 const sectionButtons = document.querySelectorAll('[data-section]');
 const logoutButton = document.getElementById('logout');
@@ -36,15 +35,16 @@ logoutButton?.addEventListener('click', async () => {
   }
 });
 
-// Four sections, one visible at a time (D-23). "Buscar libros" is shown on load.
-// "Editar libro" has no header button: while it is visible, its origin ("Buscar libros") is marked.
-const SECTION_NAMES = ['buscar', 'registrar', 'asignar', 'editar'];
+// Five sections, one visible at a time (D-23, D-44). "Buscar libros" is shown on load.
+// "Editar libro" and "Digitalizar libro" have no header button: while one is visible, its origin
+// ("Buscar libros") is marked.
+const SECTION_NAMES = ['buscar', 'registrar', 'asignar', 'editar', 'digitalizar'];
 const shelves = initializeShelfAssignments();
 // Sections that reload their content every time their button is pressed.
 const onButtonPress = { asignar: () => shelves.show() };
 
 function showSection(name) {
-  const markedButton = name === 'editar' ? 'buscar' : name;
+  const markedButton = name === 'editar' || name === 'digitalizar' ? 'buscar' : name;
   for (const sectionName of SECTION_NAMES) {
     const section = document.getElementById(`seccion-${sectionName}`);
     if (section) section.hidden = sectionName !== name;
@@ -63,20 +63,26 @@ for (const button of sectionButtons) {
   });
 }
 showSection('buscar');
-// HU-004: «Editar» en una tarjeta abre la sección «Editar libro» (D-23).
-const edit = initializeBookEdit({
+
+// "Digitalizar" on a card opens the section. When the person leaves it (saved, cancelled or the book no
+// longer exists), "Buscar libros" is shown again, the last search is repeated and the message goes to the
+// live region, which receives the focus (SPEC-003 §7.4, D-44). Cancelling returns the focus to the card.
+let search;
+const scan = initializeScan({
   showSection,
-  messages: getMessagesContainer(),
-  repeatSearch: () => search.repeatLastSearch(),
-  focusEditButton: (bookId) => search.focusEditButton(bookId),
+  onFinish({ message, kind, bookId }) {
+    showSection('buscar');
+    if (message) {
+      // Saved, or the book no longer exists: the list is refreshed (D-44) and the message gets the focus.
+      search.repeatLastSearch();
+      const container = getMessagesContainer();
+      showMessage(container, message, kind);
+      container.focus();
+    } else {
+      // Cancelled: nothing changed, so the list stays as it was and the focus goes back to the card.
+      search.focusScanButton(bookId);
+    }
+  },
 });
-// HU-005: «Eliminar» en una tarjeta abre el diálogo de confirmación (D-24).
-const deletion = initializeBookDelete({
-  messages: getMessagesContainer(),
-  repeatSearch: () => search.repeatLastSearch(),
-});
-const search = initializeBookSearch({
-  onEdit: (book) => edit.open(book.id),
-  onDelete: (book, button) => deletion.open(book, button),
-});
+search = initializeBookSearch({ onScan: (book) => scan.open(book) });
 initializeBookRegistration();

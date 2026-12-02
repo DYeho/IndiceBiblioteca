@@ -83,6 +83,35 @@ export function createBooksRepository(database, { now = () => new Date().toISOSt
     SET shelf_label = @shelfLabel, updated_at = @updatedAt
     WHERE id = @id AND shelf_label IS NOT @shelfLabel
   `);
+  // HU-008 (T-54): texto digitalizado. Una sentencia por sección, con el nombre de la columna fijo en el
+  // código (nunca construido con datos de la solicitud). `IS NOT` compara también con NULL: si el
+  // texto es el mismo no se modifica ninguna fila y updated_at queda igual (D-43, RN-O10).
+  const getScannedTextsStatement = database.prepare(
+    'SELECT index_text AS indexText, cover_text AS coverText FROM books WHERE id = ?',
+  );
+  const updateScannedTextStatements = {
+    index: database.prepare(`
+      UPDATE books SET index_text = @text, updated_at = @updatedAt
+      WHERE id = @id AND index_text IS NOT @text
+    `),
+    cover: database.prepare(`
+      UPDATE books SET cover_text = @text, updated_at = @updatedAt
+      WHERE id = @id AND cover_text IS NOT @text
+    `),
+  };
+  // HU-007 (T-58): información completa del libro para la consulta pública (SPEC-003 §6.3).
+  // Sin fechas ni columnas normalizadas. Las categorías van por nombre normalizado e identificador.
+  const getDetailsStatement = database.prepare(`
+    SELECT id, title, author, description, quantity, shelf_label AS shelfLabel,
+           index_text AS indexText, cover_text AS coverText
+    FROM books WHERE id = ?
+  `);
+  const getBookCategoriesStatement = database.prepare(`
+    SELECT c.id, c.name
+    FROM book_categories bc JOIN categories c ON c.id = bc.category_id
+    WHERE bc.book_id = ?
+    ORDER BY c.name_normalized, c.id
+  `);
   // HU-005 (T-37): borrado físico en una sola sentencia (D-19, RN-D07).
   const deleteBookStatement = database.prepare('DELETE FROM books WHERE id = ?');
 
@@ -129,6 +158,22 @@ export function createBooksRepository(database, { now = () => new Date().toISOSt
      */
     deleteById(id) {
       return deleteBookStatement.run(id).changes > 0;
+    },
+    /**
+     * HU-008: guarda el texto ya validado de una sección ('index' o 'cover') y devuelve los dos
+     * textos actuales ({ indexText, coverText }), o null si el libro ya no existe.
+     * Solo modifica updated_at si el texto cambia. El otro texto no se toca.
+     */
+    updateScannedText(id, section, text) {
+      const statement = updateScannedTextStatements[section];
+      if (!statement) throw new TypeError('Unknown scanned text section.');
+      statement.run({ id, text, updatedAt: now() });
+      return getScannedTextsStatement.get(id) ?? null;
+    },
+    /** HU-007: información pública completa del libro, o null si no existe. */
+    findDetails(id) {
+      const book = getDetailsStatement.get(id);
+      return book ? { ...book, categories: getBookCategoriesStatement.all(id) } : null;
     },
     /** @param {string} normalizedText texto ya normalizado y no vacío */
     search(normalizedText) {

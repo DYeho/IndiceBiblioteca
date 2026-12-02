@@ -112,9 +112,11 @@ function formatAvailability(quantity) {
 }
 
 // HU-006: búsqueda de libros en la sección "Buscar libros" de Administración.
-export function initializeBookSearch({ onEdit, onDelete } = {}) {
+// `onScan(book)` is called when "Digitalizar" is pressed on a card (HU-008). Returns helpers so that the
+// last search can be repeated and the focus returned to a card's button (SPEC-003 §7.4, D-44).
+export function initializeBookSearch({ onScan = () => {} } = {}) {
   const form = document.getElementById('search-form');
-  if (!form) return { repeatLastSearch() {}, focusEditButton() {} };
+  if (!form) return { repeatLastSearch() {}, focusScanButton() {} };
   const input = document.getElementById('search-input');
   const errorBox = document.getElementById('search-error');
   const submitButton = document.getElementById('search-submit');
@@ -124,6 +126,7 @@ export function initializeBookSearch({ onEdit, onDelete } = {}) {
 
   let activeCard = null;
   let lastQuery = null;
+
   function showInputError(text) {
     errorBox.textContent = text;
     errorBox.hidden = text === '';
@@ -197,25 +200,18 @@ export function initializeBookSearch({ onEdit, onDelete } = {}) {
         card.append(createElement('span', { className: 'badge-out-of-stock', text: 'Agotado' }));
       }
       card.addEventListener('click', () => openDetail(book, card));
+      item.append(card);
 
-      // HU-004: acciones de la tarjeta. Van fuera del botón de la tarjeta porque un botón no puede contener otro.
+      // Actions are outside the card button: a button cannot contain another button.
       const actions = createElement('div', { className: 'book-card-actions' });
-      const editButton = createElement('button', {
-        className: 'btn btn-secondary',
-        text: 'Editar',
-        attributes: { type: 'button', 'aria-label': `Editar «${book.title}»`, 'data-book-id': String(book.id) },
+      const scanButton = createElement('button', {
+        className: 'button button-secondary',
+        text: 'Digitalizar',
+        attributes: { type: 'button', 'aria-label': `Digitalizar «${book.title}»`, 'data-scan-book': String(book.id) },
       });
-      editButton.addEventListener('click', () => onEdit?.(book, editButton));
-      // HU-005: botón de peligro. Se distingue por el texto además del color.
-      const deleteButton = createElement('button', {
-        className: 'btn btn-danger',
-        text: 'Eliminar',
-        attributes: { type: 'button', 'aria-label': `Eliminar «${book.title}»`, 'data-delete-id': String(book.id) },
-      });
-      deleteButton.addEventListener('click', () => onDelete?.(book, deleteButton));
-      actions.append(editButton, deleteButton);
-
-      item.append(card, actions);
+      scanButton.addEventListener('click', () => onScan(book));
+      actions.append(scanButton);
+      item.append(actions);
       grid.append(item);
     }
 
@@ -224,7 +220,8 @@ export function initializeBookSearch({ onEdit, onDelete } = {}) {
 
   renderState(resultsContainer, 'Busca un libro por título o autor para consultarlo.');
 
-    async function runSearch(query) {
+  async function runSearch(query) {
+    lastQuery = query;
     showInputError('');
     closeDetail();
     summaryContainer.replaceChildren();
@@ -233,7 +230,6 @@ export function initializeBookSearch({ onEdit, onDelete } = {}) {
 
     try {
       const books = (await request(`/api/books?q=${encodeURIComponent(query)}`)) ?? [];
-      lastQuery = query;
       const total = books.length;
       summaryContainer.replaceChildren(createElement('p', {
         className: 'results-summary',
@@ -261,7 +257,7 @@ export function initializeBookSearch({ onEdit, onDelete } = {}) {
     }
   }
 
-  form.addEventListener('submit', async (event) => {
+  form.addEventListener('submit', (event) => {
     event.preventDefault();
     const query = input.value.trim();
 
@@ -276,22 +272,16 @@ export function initializeBookSearch({ onEdit, onDelete } = {}) {
       return;
     }
 
-    await runSearch(query);
+    runSearch(query);
   });
 
   return {
-    /** HU-004 (D-25): repite la última búsqueda para que la lista refleje la base de datos. */
-    repeatLastSearch() {
-      return lastQuery === null ? Promise.resolve() : runSearch(lastQuery);
+    /** Repeats the last search that was run, so the list shows current data (D-44). */
+    async repeatLastSearch() {
+      if (lastQuery !== null) await runSearch(lastQuery);
     },
-    /** HU-004: devuelve el foco al botón "Editar" de esa tarjeta, si sigue en la lista. */
-    focusEditButton(bookId) {
-      for (const button of resultsContainer.querySelectorAll('[data-book-id]')) {
-        if (button.dataset.bookId === String(bookId)) {
-          button.focus();
-          return;
-        }
-      }
+    focusScanButton(bookId) {
+      resultsContainer.querySelector(`[data-scan-book="${CSS.escape(String(bookId))}"]`)?.focus();
     },
   };
 }

@@ -65,15 +65,13 @@
   text-decoration: none;
 }
 
-.button-danger,
-.btn-danger {
+.button-danger {
   background-color: var(--color-danger-bg);
   border-color: var(--color-danger);
   color: var(--color-danger);
 }
 
-.button-danger:hover:not(:disabled),
-.btn-danger:hover:not(:disabled) {
+.button-danger:hover:not(:disabled) {
   background-color: var(--color-danger);
   color: var(--color-bg);
 }
@@ -488,60 +486,103 @@
   }
 }
 
-
-/* 10. Acciones de la tarjeta del administrador (HU-004) ------------------ */
+/* 10. Digitalizar libro (HU-008) ------------------------------------------- */
 .book-card-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  padding-top: var(--space-2);
+  margin-top: var(--space-2);
 }
 
-/* 11. Diálogo de confirmación de eliminación (HU-005) --------------------- */
-.confirm-dialog {
-  width: min(32rem, calc(100vw - var(--space-4)));
-  max-height: calc(100dvh - var(--space-4));
-  overflow-y: auto;
-  padding: var(--space-4);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-danger);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  color: var(--color-text);
-}
-
-.confirm-dialog::backdrop {
-  background-color: var(--color-bg);
-  opacity: 0.8;
-}
-
-.confirm-dialog-title {
-  margin-bottom: var(--space-3);
-}
-
-.confirm-dialog-body {
+.scan-fieldset {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.scan-fieldset legend {
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.radio-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  cursor: pointer;
+}
+
+.radio-option input {
+  width: auto;
+  min-height: 0;
+}
+
+.field-help {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.photo-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photo-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.photo-name {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.confirm-dialog-body p + p {
-  margin-top: 0;
-}
-
-.confirm-dialog-book {
-  font-size: var(--font-size-lg);
-  font-weight: 700;
-}
-
-.confirm-dialog-actions {
+.form-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-top: var(--space-4);
 }
 
-#delete-messages:not(:empty) {
-  margin-top: var(--space-3);
+.review-textarea {
+  min-height: 16rem;
+  resize: vertical;
+  font-family: inherit;
+  white-space: pre-wrap;
+}
+
+.confirm-dialog {
+  width: min(32rem, calc(100% - 2 * var(--space-3)));
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.confirm-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.confirm-dialog h3 {
+  margin-top: 0;
 }
