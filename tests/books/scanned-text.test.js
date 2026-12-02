@@ -33,6 +33,12 @@ test('PH-01: sin sesión responde 401 y el motor no se invoca', async () => {
     assert.equal((await response.json()).error.code, 'UNAUTHENTICATED');
     assert.equal(app.ocrEngine.calls, 0);
     assert.deepEqual(bookRow(app, book.id), before);
+    
+    // La ruta de guardado también exige sesión (PUT .../scanned-text/index).
+    const put = await app.request(`/api/books/${book.id}/scanned-text/index`, { method: 'PUT', body: { text: 'hola' } });
+    assert.equal(put.status, 401);
+    assert.equal((await put.json()).error.code, 'UNAUTHENTICATED');
+    assert.deepEqual(bookRow(app, book.id), before);
   });
 });
 
@@ -260,5 +266,202 @@ test('PH-25: la solicitud 11 en 15 minutos responde 429 y el motor no se invoca'
     assert.equal(error.code, 'RATE_LIMITED');
     assert.equal(error.message, 'Demasiados intentos de digitalización. Espere unos minutos.');
     assert.equal(app.ocrEngine.calls, 10);
+  });
+});
+
+
+// HU-008, Parte 2: PUT /api/books/:id/scanned-text/:section (SPEC-003 §6.2, casos PH-15 a PH-24 y PH-26 a PH-29).
+// Siempre se lee el cuerpo de cada respuesta: así la conexión queda libre y el servidor cierra sin esperar.
+
+const putText = (app, cookie, id, section, body, options = {}) =>
+  app.request(`/api/books/${id}/scanned-text/${section}`, { method: 'PUT', body, cookie, ...options });
+
+test('PH-15: guardar el índice lo recorta, deja la portada igual y persiste tras reabrir la base', async () => {
+  await withApp({}, async ({ app, cookie, book }) => {
+    const response = await putText(app, cookie, book.id, 'index', { text: '  Capítulo 1: La niña  ' });
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).data, { indexText: 'Capítulo 1: La niña', coverText: null });
+
+    await app.restart();
+    const row = bookRow(app, book.id);
+    assert.equal(row.index_text, 'Capítulo 1: La niña');
+    assert.equal(row.cover_text, null);
+  });
+});
+
+test('PH-16: la portada se guarda aparte y las dos secciones son independientes', async () => {
+  await withApp({}, async ({ app, cookie, book }) => {
+    const index = await putText(app, cookie, book.id, 'index', { text: 'Índice' });
+    assert.equal(index.status, 200);
+    await index.json();
+
+    const cover = await putText(app, cookie, book.id, 'cover', { text: 'Portada' });
+    assert.equal(cover.status, 200);
+    assert.deepEqual((await cover.json()).data, { indexText: 'Índice', coverText: 'Portada' });
+
+    const row = bookRow(app, book.id);
+    assert.equal(row.index_text, 'Índice');
+    assert.equal(row.cover_text, 'Portada');
+  });
+});
+
+test('PH-17: guardar sobre una sección con texto la reemplaza por completo', async () => {
+  await withApp({}, async ({ app, cookie, book }) => {
+    await (await putText(app, cookie, book.id, 'index', { text: 'texto viejo, más largo' })).json();
+    const response = await putText(app, cookie, book.id, 'index', { text: 'nuevo' });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).data.indexText, 'nuevo');
+    assert.equal(bookRow(app, book.id).index_text, 'nuevo');
+  });
+});
+
+test('PH-18: texto ausente, nulo, vacío o solo espacios responde 400; otros tipos también; nada cambia', async () => {
+  await withApp({}, async ({ app, cookie, book }) => {
+    const before = bookRow(app, book.id);
+    for (const body of [{}, { text: null }, { text: '' }, { text: '  \n\t ' }, []]) {
+      const response = await putText(app, cookie, book.id, 'index', body);
+      assert.equal(response.status, 400, JSON.stringify(body));
+      const { error } = await response.json();
+      assert.equal(error.code, 'VALIDATION_ERROR');
+      assert.equal(error.fields.text, 'El texto no puede estar vacío.', JSON.stringify(body));
+    }
+    for (const body of [{ text: 5 }, { text: {} }, { text: ['a'] }, { text: true }]) {
+      const response = await putText(app, cookie, book.id, 'index', body);
+      assert.equal(response.status, 400, JSON.stringify(body));
+      assert.equal((await response.json()).error.fields.text, 'El texto no es válido.', JSON.stringify(body));
+    }
+    assert.deepEqual(bookRow(app, book.id), before);
+  });
+});
+
+test('PH-19: un texto de 20000 caracteres se guarda y uno de 20001 responde 400', async () => {
+  await withApp({}, async ({ app, cookie, book }) => {
+    const ok = await putText(app, cookie, book.id, 'index', { text: 'ñ'.repeat(20000) });
+    assert.equal(ok.status, 200);
+    assert.equal(Array.from((await ok.json()).data.indexText).length, 20000);
+
+    const tooLong = await putText(app, cookie, book.id, 'index', { text: 'ñ'.repeat(20001) });
+    assert.equal(tooLong.status, 400);
+    assert.equal((await tooLong.json()).error.fields.text, 'El texto no puede superar 20000 caracteres.');
+    assert.equal(Array.from(bookRow(app, book.id).index_text).length, 20000);
+  });
+});
+
+test('PH-20: conserva los saltos internos, pasa \\r\\n a \\n y recorta los extremos', async () => {
+  await withApp({}, async ({ app, cookie, book }) => {
+    const response = await putText(app, cookie, book.id, 'index', { text: '  uno\r\ndos\n\ntres  \r\n' });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).data.indexText, 'uno\ndos\n\ntres');
+    assert.equal(bookRow(app, book.id).index_text, 'uno\ndos\n\ntres');
+  });
+});
+
+test('PH-21: una sección distinta de index y cover responde 404 y nada cambia', async () => {
+  await withApp({}, async ({ app, cookie, book }) => {
+    const before = bookRow(app, book.id);
+    for (const section of ['foo', 'INDEX', 'indice', 'constructor', '__proto__']) {
+      const response = await putText(app, cookie, book.id, section, { text: 'x' });
+      assert.equal(response.status, 404, section);
+      const { error } = await response.json();
+      assert.equal(error.code, 'NOT_FOUND');
+      assert.equal(error.message, 'La sección no existe.');
+    }
+    assert.deepEqual(bookRow(app, book.id), before);
+  });
+});
+
+test('PH-22: libro inexistente responde 404 aun con cuerpo o sección inválidos', async () => {
+  await withApp({}, async ({ app, cookie, book }) => {
+    for (const id of [book.id + 100, 'abc', '0', '-1', '1.5']) {
+      for (const [section, body] of [['index', { text: 'x' }], ['index', {}], ['index', { text: 5 }], ['zzz', {}]]) {
+        const response = await putText(app, cookie, id, section, body);
+        assert.equal(response.status, 404, `${id} ${section}`);
+        const { error } = await response.json();
+        assert.equal(error.code, 'NOT_FOUND');
+        assert.equal(error.message, 'El libro no existe.');
+      }
+    }
+  });
+});
+
+test('PH-23: el mismo texto no cambia updatedAt; uno distinto sí, y createdAt nunca cambia', async () => {
+  await withApp({}, async ({ app, cookie, book }) => {
+    await (await putText(app, cookie, book.id, 'index', { text: 'a' })).json();
+    const first = bookRow(app, book.id);
+
+    await (await putText(app, cookie, book.id, 'index', { text: 'a' })).json();
+    assert.equal(bookRow(app, book.id).updated_at, first.updated_at);
+
+    await (await putText(app, cookie, book.id, 'index', { text: 'b' })).json();
+    const changed = bookRow(app, book.id);
+    assert.ok(changed.updated_at > first.updated_at);
+    assert.equal(changed.created_at, first.created_at);
+  });
+});
+
+test('PH-24: la ruta de guardado admite unos 100 kB y el resto de /api mantiene 16 kB', async () => {
+  await withApp({}, async ({ app, cookie, book }) => {
+    // 20000 caracteres con tilde escritos como \u00f1: el cuerpo pesa unos 117 kB.
+    const rawBody = `{"text":"${'\\u00f1'.repeat(20000)}"}`;
+    assert.ok(rawBody.length > 100_000 && rawBody.length < 128 * 1024);
+
+    const ok = await app.request(`/api/books/${book.id}/scanned-text/index`, { method: 'PUT', cookie, rawBody });
+    assert.equal(ok.status, 200);
+    assert.equal(Array.from((await ok.json()).data.indexText).length, 20000);
+
+    const other = await app.request(`/api/books/${book.id}`, { method: 'PUT', cookie, rawBody });
+    assert.equal(other.status, 400);
+    const { error } = await other.json();
+    assert.equal(error.code, 'VALIDATION_ERROR');
+    assert.equal(error.fields, undefined);
+  });
+});
+
+test('PH-26: en el guardado, JSON mal formado 400, Origin distinto 403 y Content-Type no JSON 400', async () => {
+  await withApp({}, async ({ app, cookie, book }) => {
+    const malformed = await putText(app, cookie, book.id, 'index', undefined, { rawBody: '{"text":' });
+    assert.equal(malformed.status, 400);
+    assert.equal((await malformed.json()).error.code, 'VALIDATION_ERROR');
+
+    const origin = await putText(app, cookie, book.id, 'index', { text: 'x' }, { headers: { Origin: 'http://evil.example' } });
+    assert.equal(origin.status, 403);
+    assert.equal((await origin.json()).error.code, 'FORBIDDEN');
+
+    const contentType = await putText(app, cookie, book.id, 'index', undefined, {
+      rawBody: 'text=x',
+      headers: { 'Content-Type': 'text/plain' },
+    });
+    assert.equal(contentType.status, 400);
+    assert.equal((await contentType.json()).error.code, 'VALIDATION_ERROR');
+    assert.equal(bookRow(app, book.id).index_text, null);
+  });
+});
+
+test('PH-27: un texto con marcas HTML se guarda y se devuelve sin cambios', async () => {
+  await withApp({}, async ({ app, cookie, book }) => {
+    const html = '<script>alert(1)</script> <b>negrita</b> & "comillas"';
+    const response = await putText(app, cookie, book.id, 'cover', { text: html });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).data.coverText, html);
+    assert.equal(bookRow(app, book.id).cover_text, html);
+  });
+});
+
+test('PH-28: la búsqueda no encuentra un libro por una palabra que solo está en su texto digitalizado', async () => {
+  await withApp({}, async ({ app, cookie, book }) => {
+    await (await putText(app, cookie, book.id, 'index', { text: 'palabraunica' })).json();
+    const response = await app.request('/api/books?q=palabraunica', { method: 'GET', cookie });
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).data, []);
+  });
+});
+
+test('PH-29: eliminar un libro con texto de índice y de portada no deja ninguna fila', async () => {
+  await withApp({}, async ({ app, cookie, book }) => {
+    await (await putText(app, cookie, book.id, 'index', { text: 'índice' })).json();
+    await (await putText(app, cookie, book.id, 'cover', { text: 'portada' })).json();
+    const removed = await app.request(`/api/books/${book.id}`, { method: 'DELETE', cookie });
+    assert.equal(removed.status, 204);
+    assert.equal(bookRow(app, book.id), undefined);
   });
 });

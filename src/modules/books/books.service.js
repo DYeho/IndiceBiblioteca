@@ -20,7 +20,13 @@ const SHELF_MESSAGES = {
   notText: 'El estante debe ser texto.',
   tooLong: `El estante no puede superar ${MAX_SHELF_LABEL_LENGTH} caracteres.`,
 };
-
+const SCANNED_SECTIONS = new Set(['index', 'cover']); // RN-O02
+const SECTION_NOT_FOUND_MESSAGE = 'La sección no existe.';
+const SCANNED_TEXT_MESSAGES = {
+  empty: 'El texto no puede estar vacío.',
+  notText: 'El texto no es válido.',
+  tooLong: `El texto no puede superar ${MAX_SCANNED_TEXT_LENGTH} caracteres.`,
+};
 // D-20: an identifier that is not a positive integer is treated as a book that does not exist.
 function parseBookId(rawId) {
   const value = typeof rawId === 'number' ? String(rawId) : rawId;
@@ -238,6 +244,40 @@ export function createBooksService({ repository, normalizeText, ocrEngine }) {
      * @param {unknown} rawQuery valor de req.query.q (puede ser undefined o un arreglo si se repite)
      * @returns {{ books: object[], total: number }}
      */
+        /**
+     * HU-008: guarda el texto digitalizado ya revisado de una sección (SPEC-003 §6.2).
+     * Orden de comprobaciones (D-21): existencia del libro, sección, validación, escritura.
+     * @param {unknown} rawId identificador de la ruta
+     * @param {unknown} rawSection sección de la ruta ('index' o 'cover')
+     * @param {unknown} input cuerpo de la solicitud
+     * @returns {{ indexText: string|null, coverText: string|null }} los dos textos actuales
+     */
+    saveScannedText(rawId, rawSection, input) {
+      const { id } = requireBook(rawId);
+      if (typeof rawSection !== 'string' || !SCANNED_SECTIONS.has(rawSection)) {
+        throw notFound(SECTION_NOT_FOUND_MESSAGE);
+      }
+
+      const values = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+      const raw = values.text;
+      let message = null;
+      let text = '';
+      if (raw === undefined || raw === null) {
+        message = SCANNED_TEXT_MESSAGES.empty;
+      } else if (typeof raw !== 'string') {
+        message = SCANNED_TEXT_MESSAGES.notText;
+      } else {
+        text = raw.replace(/\r\n/g, '\n').trim();
+        if (text === '') message = SCANNED_TEXT_MESSAGES.empty;
+        else if (characterCount(text) > MAX_SCANNED_TEXT_LENGTH) message = SCANNED_TEXT_MESSAGES.tooLong;
+      }
+      if (message) throw validationError('El texto no es válido.', { text: message });
+
+      // El libro pudo eliminarse entre la comprobación y la escritura.
+      const texts = repository.saveScannedText(id, rawSection, text);
+      if (texts === null) throw notFound(BOOK_NOT_FOUND_MESSAGE);
+      return texts;
+    },
     searchBooks(rawQuery) {
       if (Array.isArray(rawQuery)) {
         throw validationError(SEARCH_MESSAGES.repeated, { q: SEARCH_MESSAGES.repeated });

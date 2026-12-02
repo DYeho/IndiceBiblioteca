@@ -86,6 +86,23 @@ export function createBooksRepository(database, { now = () => new Date().toISOSt
   // HU-005 (T-37): borrado físico en una sola sentencia (D-19, RN-D07).
   const deleteBookStatement = database.prepare('DELETE FROM books WHERE id = ?');
 
+    
+  const SCANNED_TEXT_COLUMNS = { index: 'index_text', cover: 'cover_text' };
+  const updateScannedTextStatements = Object.fromEntries(
+    Object.entries(SCANNED_TEXT_COLUMNS).map(([section, column]) => [
+      section,
+      database.prepare(`
+        UPDATE books
+        SET ${column} = @text,
+            updated_at = CASE
+              WHEN @updatedAt > updated_at THEN @updatedAt
+              ELSE strftime('%Y-%m-%dT%H:%M:%fZ', updated_at, '+0.001 seconds')
+            END
+        WHERE id = @id AND ${column} IS NOT @text
+      `),
+    ]),
+  );
+  const getScannedTextsStatement = database.prepare('SELECT index_text, cover_text FROM books WHERE id = ?');
   return {
     findByNormalizedKey(titleNormalized, authorNormalized, excludedId = null) {
       return findByNormalizedKey.get(titleNormalized, authorNormalized, excludedId) ?? null;
@@ -129,6 +146,19 @@ export function createBooksRepository(database, { now = () => new Date().toISOSt
      */
     deleteById(id) {
       return deleteBookStatement.run(id).changes > 0;
+    },
+    
+    /**
+     * Guarda el texto escaneado de la sección indicada. Devuelve los dos textos actuales.
+     * @returns {{ indexText: string|null, coverText: string|null }|null} los dos textos actuales,
+     */
+    saveScannedText(id, section, text) {
+      if (!Object.hasOwn(updateScannedTextStatements, section)) {
+        throw new TypeError('Unknown scanned text section.');
+      }
+      updateScannedTextStatements[section].run({ id, text, updatedAt: now() });
+      const row = getScannedTextsStatement.get(id);
+      return row ? { indexText: row.index_text, coverText: row.cover_text } : null;
     },
     /** @param {string} normalizedText texto ya normalizado y no vacío */
     search(normalizedText) {

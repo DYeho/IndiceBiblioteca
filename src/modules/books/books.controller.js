@@ -81,6 +81,15 @@ export function createBooksController({ service }) {
       }
     },
 
+        /** PUT /api/books/:id/scanned-text/:section (solo Administración, HU-008) */
+    saveScannedText(req, res, next) {
+      try {
+        const texts = service.saveScannedText(req.params.id, req.params.section, req.body);
+        res.json({ data: texts });
+      } catch (error) {
+        next(error);
+      }
+    },
     /** GET /api/books?q= (público, HU-006) */
     search(req, res, next) {
       try {

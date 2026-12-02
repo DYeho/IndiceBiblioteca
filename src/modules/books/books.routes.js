@@ -79,3 +79,19 @@ export function registerBookOcrRoutes(router, { requireAdmin, ocrLimiter, upload
   router.post('/:id/ocr', requireAdmin, ocrLimiter, controller.requireBook, uploadPhotos, controller.extractText);
   return router;
 }
+// HU-008: guardado del texto digitalizado de una sección (solo Administración).
+// Orden: sesión (requireAdmin) → libro → sección → validación (estas tres, en el servicio).
+export function registerBookScannedTextRoutes(router, { requireAdmin, controller }) {
+  if (
+    !router ||
+    typeof router.put !== 'function' ||
+    typeof requireAdmin !== 'function' ||
+    !controller ||
+    typeof controller.saveScannedText !== 'function'
+  ) {
+    throw new TypeError('A router, admin guard and a scanned text controller are required.');
+  }
+
+  router.put('/:id/scanned-text/:section', requireAdmin, controller.saveScannedText);
+  return router;
+}

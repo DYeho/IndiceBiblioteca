@@ -21,6 +21,7 @@ import {
   registerBookEditRoutes,
   registerBookDeleteRoutes,
   registerBookOcrRoutes,
+  registerBookScannedTextRoutes,
 } from './modules/books/books.routes.js';
 import { registerShelfAssignmentsRoutes } from './modules/books/shelf-assignments.routes.js';
 import { normalizeText } from './utils/normalize-text.js';
@@ -91,6 +92,7 @@ export function createApp({ env, db, routers = {}, sessionOptions, bcryptCost, a
     });
   };
   api.put('/books/:id/shelf', requireAdminSession);
+    api.put('/books/:id/scanned-text/:section', requireAdminSession, express.json({ limit: '128kb' }));
   if (!routers.books) {
     api.get('/books/:id', requireAdminSession);
     api.put('/books/:id', requireAdminSession, express.json({ limit: '16kb', strict: false }));
@@ -126,6 +128,7 @@ export function createApp({ env, db, routers = {}, sessionOptions, bcryptCost, a
       uploadPhotos: createPhotosUpload(),
       controller: booksController,
     });
+        registerBookScannedTextRoutes(booksRouter, { requireAdmin: requireAdminSession, controller: booksController });
   }
   api.use('/books', booksRouter);
   // GET /api/shelf-assignments (HU-003, admin only).
