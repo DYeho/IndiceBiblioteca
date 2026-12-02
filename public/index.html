@@ -45,6 +45,25 @@
         </div>
         <p class="form-error" id="search-error" hidden></p>
       </form>
+      <form class="form-field category-filter" id="category-filter-form" aria-labelledby="category-filter-title" novalidate>
+        <h2 class="category-filter-title" id="category-filter-title">Filtrar por categoría</h2>
+        <label class="form-label" for="category-select">Categoría</label>
+        <div class="category-filter-row">
+          <select
+            class="form-input category-select"
+            id="category-select"
+            name="category"
+            aria-describedby="category-filter-status category-filter-error"
+            disabled
+          >
+            <option value="">Cargando…</option>
+          </select>
+          <button class="button button-secondary" id="category-submit" type="submit" disabled>Filtrar</button>
+        </div>
+        <p class="field-help" id="category-filter-status" role="status" aria-live="polite" hidden></p>
+        <p class="form-error" id="category-filter-error" hidden></p>
+      </form>
+
 
       <div class="search-layout">
         <section class="search-results stack" aria-label="Resultados de búsqueda">

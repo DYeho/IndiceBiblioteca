@@ -25,6 +25,10 @@ import {
   registerBookDetailsRoutes,
 } from './modules/books/books.routes.js';
 import { registerShelfAssignmentsRoutes } from './modules/books/shelf-assignments.routes.js';
+import { createCategoriesRepository } from './modules/books/categories.repository.js';
+import { createCategoriesService } from './modules/books/categories.service.js';
+import { createCategoriesController } from './modules/books/categories.controller.js';
+import { registerCategoryReadRoutes } from './modules/books/categories.routes.js';
 import { normalizeText } from './utils/normalize-text.js';
 import { unauthenticated } from './utils/errors.js';
 
@@ -140,6 +144,14 @@ export function createApp({ env, db, routers = {}, sessionOptions, bcryptCost, a
     '/shelf-assignments',
     registerShelfAssignmentsRoutes(express.Router(), { requireAdmin: requireAdminSession, controller: booksController }),
   );
+  // GET /api/categories and GET /api/categories/:id/books (HU-009, public: D-33).
+  const categoriesController = createCategoriesController({
+    service: createCategoriesService({
+      categoriesRepository: createCategoriesRepository(db),
+      booksRepository: createBooksRepository(db),
+    }),
+  });
+  api.use('/categories', registerCategoryReadRoutes(express.Router(), { controller: categoriesController }));
 
   // 6. JSON 404 for the rest of /api.
   api.use(notFoundApi);
