@@ -46,17 +46,24 @@
         <p class="form-error" id="search-error" hidden></p>
       </form>
 
-      <div class="search-layout">
-        <section class="search-results stack" aria-label="Resultados de búsqueda">
-          <div id="search-summary" role="status" aria-live="polite"></div>
-          <div id="results-container"></div>
-        </section>
-
-        <aside class="detail-region" id="detail-region" aria-label="Detalle del libro" hidden></aside>
-      </div>
+      <section class="search-results stack" aria-label="Resultados de búsqueda">
+        <div id="search-summary" role="status" aria-live="polite"></div>
+        <div id="results-container" tabindex="-1"></div>
+      </section>
 
     </div>
   </main>
+
+  <dialog id="book-detail-dialog" class="detail-dialog" aria-labelledby="book-detail-title" tabindex="-1">
+    <h2 id="book-detail-title" class="detail-title">Información del libro</h2>
+    <div id="book-detail-body" class="detail-dialog-body" tabindex="0" aria-labelledby="book-detail-title">
+      <p id="book-detail-status" class="state" role="status" aria-live="polite"></p>
+      <div id="book-detail-content" class="detail-content" hidden></div>
+    </div>
+    <div class="detail-dialog-actions">
+      <button id="book-detail-close" type="button" class="button button-secondary">Cerrar</button>
+    </div>
+  </dialog>
 
   <footer class="site-footer">
     <div class="container">

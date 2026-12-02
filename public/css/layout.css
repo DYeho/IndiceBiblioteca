@@ -106,19 +106,14 @@
   gap: var(--space-4);
 }
 
-/* 5. Búsqueda: resultados y panel de detalle ------------------------------ */
-.search-layout {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
+/* 5. Búsqueda: resultados ------------------------------------------------- */
 .search-results {
   min-width: 0;
 }
 
-.detail-region {
-  min-width: 0;
+/* Recibe el foco al cerrar el panel de información si el botón de origen ya no existe. */
+#results-container:focus {
+  outline: none;
 }
 
 /* 6. Cuadrícula de resultados --------------------------------------------- */
@@ -139,19 +134,3 @@
   }
 }
 
-@media (min-width: 900px) {
-  .search-layout {
-    flex-direction: row;
-    align-items: flex-start;
-  }
-
-  .search-results {
-    flex: 1 1 0;
-  }
-
-  .detail-region {
-    flex: 0 0 24rem;
-    position: sticky;
-    top: 5rem;
-  }
-}
