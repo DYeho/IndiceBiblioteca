@@ -40,7 +40,7 @@ Este documento es estable. El estado de las tareas se lleva en `docs/sprint/SPRI
 | D-08 | El limitador de login cuenta solo credenciales fallidas. Credenciales incorrectas responden 401 `INVALID_CREDENTIALS`. |
 | D-09 | `admin/index.html` única, con dos secciones (Buscar y Registrar) que se alternan por JavaScript. |
 | D-10 | Búsqueda: `GET /api/books?q=`, pública, con `q` obligatorio. Se implementa con `instr()` sobre las columnas normalizadas. |
-| D-11 | El esquema base va en `schema.sql`. La tabla `schema_migrations` se crea vacía. No hay migraciones previstas en el Sprint 2; se definirá cuando haga falta la primera. |
+| D-11 | El esquema base va en `schema.sql` y `schema_migrations` registra migraciones de datos. HU-010 agrega el catálogo de categorías y una migración idempotente para libros existentes. |
 | D-12 | `create-admin.js` valida la contraseña en caracteres (8 a 72) y además rechaza las que superen 72 **bytes** UTF-8, porque ese es el límite real de bcrypt. |
 | D-13 | Las variables de entorno se leen con `process.loadEnvFile()` nativo de Node.js. No se agrega `dotenv`. |
 
@@ -121,12 +121,12 @@ No se crean directorios nuevos en el código. Se añaden archivos dentro de dire
 
 | ID | Regla |
 |---|---|
-| RN-B01 | La búsqueda es de solo lectura. Cualquier persona puede buscar sin sesión. El administrador usa una sección propia dentro del área de administración. |
+| RN-B01 | La búsqueda pública es de solo lectura y no requiere sesión. El administrador usa una sección propia dentro del área de administración; la exploración paginada por categoría requiere sesión válida. |
 | RN-B02 | Un único texto busca en título y autor. Un libro coincide si el texto aparece en cualquiera de los dos. |
 | RN-B03 | La coincidencia es parcial y se hace sobre los textos normalizados (sin mayúsculas, tildes ni espacios sobrantes). El texto se busca como frase contigua. Los caracteres especiales (`%`, `_`, comillas, barras) son texto normal. |
-| RN-B04 | Si el texto buscado queda vacío tras normalizarlo (vacío, solo espacios o solo marcas diacríticas), no se ejecuta la búsqueda ni se devuelve el catálogo. Máximo 200 caracteres (D-06). |
+| RN-B04 | En la búsqueda pública, si el texto queda vacío tras normalizarlo no se ejecuta la búsqueda ni se devuelve el catálogo. En Administración el texto es opcional; sin texto se explora el catálogo o la categoría seleccionada. Máximo 200 caracteres (D-06). |
 | RN-B05 | Cada resultado incluye título, autor, cantidad y estante. Los libros agotados o sin estante siempre pueden aparecer. |
-| RN-B06 | Orden: título normalizado, luego autor normalizado y, para desempate total, el identificador. Sin paginación ni límite. |
+| RN-B06 | Orden: título normalizado, luego autor normalizado y, para desempate total, el identificador. La búsqueda pública no tiene paginación; la búsqueda administrativa devuelve 10 libros por página. |
 | RN-B07 | Acciones por perfil (D-02): la interfaz del estudiante nunca incluye "Editar" ni "Eliminar". En el Sprint 1 no se muestran acciones para ningún perfil, porque no existen. La tarjeta del administrador deja listo el contenedor de acciones para el Sprint 2. A partir del Sprint 2, RN-T07 de SPEC-002 sustituye a esta regla. |
 
 ### 4.4. Reglas transversales
@@ -147,6 +147,7 @@ No se crean directorios nuevos en el código. Se añaden archivos dentro de dire
 - Al abrir cada conexión: `foreign_keys = ON` y `journal_mode = WAL`.
 - `schema.sql` es idempotente (solo crea lo que falta). `scripts/init-db.js` lo aplica y puede ejecutarse varias veces sin dañar datos.
 - La tabla `schema_migrations` se crea vacía. No hay migraciones en el Sprint 1 (D-11).
+- HU-010 agrega una migración idempotente que asigna «Otros» a los libros preexistentes y registra su aplicación en `schema_migrations`.
 - Las sesiones **no** se modelan aquí. `connect-sqlite3` las gestiona en `data/sessions.sqlite` (SPEC-000 §4.2).
 - Si al arrancar el servidor la base no existe o no tiene las tablas, el servidor no inicia e indica ejecutar `npm run db:init`.
 
@@ -170,6 +171,7 @@ No se crean directorios nuevos en el código. Se añaden archivos dentro de dire
 | `author` | texto | Obligatorio, de 1 a 150 caracteres. |
 | `description` | texto | Opcional (nulo si no hay), máximo 2000 caracteres. |
 | `quantity` | entero | Obligatorio, entre 0 y 999 (`MAX_BOOK_QUANTITY`). |
+| `category_id` | entero | Obligatorio. Clave foránea a `categories.id`. |
 | `shelf_label` | texto | Opcional (nulo = sin estante), de 1 a 30 caracteres cuando existe. |
 | `title_normalized` | texto | Obligatorio. Resultado de `normalizeText(title)`. |
 | `author_normalized` | texto | Obligatorio. Resultado de `normalizeText(author)`. |
@@ -178,13 +180,15 @@ No se crean directorios nuevos en el código. Se añaden archivos dentro de dire
 
 Restricción adicional: `UNIQUE (title_normalized, author_normalized)`.
 
+**`categories`:** catálogo compartido con `id`, `name` (de 1 a 60 caracteres), `normalized_name` (único) y `created_at`. Cada libro tiene una categoría.
+
 **`schema_migrations`:** nombre de la migración (clave primaria) y fecha de aplicación.
 
 ### 5.3. Notas
 
 - Las columnas normalizadas las calcula el servicio al registrar. No se exponen en la API.
 - No se crea índice para la búsqueda: `instr()` recorre la tabla. Es aceptable para el tamaño de un catálogo escolar. Si en el futuro hiciera falta, se evalúa en otra especificación.
-- Quedan fuera de la tabla los campos de ISBN, editorial, año, categoría y portada.
+- Quedan fuera de la tabla los campos de ISBN, editorial, año y portada.
 
 ## 6. Contrato de la API
 
@@ -221,7 +225,7 @@ Formato de éxito y de error según SPEC-000 §4.7. Todas las rutas son JSON. La
 
 ### 6.2. `POST /api/books` (HU-002, solo Administración)
 
-**Entrada:** `title`, `author`, `description` (opcional) y `quantity`.
+**Entrada:** `title`, `author`, `categoryId`, `description` (opcional) y `quantity`.
 
 **Orden de comprobaciones:** sesión → origen y tipo de contenido → validación → duplicado.
 
@@ -231,12 +235,13 @@ Formato de éxito y de error según SPEC-000 §4.7. Todas las rutas son JSON. La
 |---|---|---|
 | `title` | Texto, de 1 a 200 caracteres tras recortar, normalizado no vacío. | "El título es obligatorio." / "El título no puede superar 200 caracteres." |
 | `author` | Texto, de 1 a 150 caracteres tras recortar, normalizado no vacío. | "El autor es obligatorio." / "El autor no puede superar 150 caracteres." |
+| `categoryId` | Obligatorio, entero positivo que identifica una categoría existente. | "La categoría es obligatoria." / "La categoría seleccionada no existe." |
 | `description` | Ausente, nulo o texto. Si es texto, máximo 2000 tras recortar. Vacío se guarda como nulo. | "La descripción no puede superar 2000 caracteres." |
 | `quantity` | Obligatoria. Debe ser un número entero JSON de 1 a 999. Un texto como `"5"` no es válido. | Ausente: "La cantidad inicial es obligatoria." Inválida: "La cantidad inicial debe ser un número entero entre 1 y 999." |
 
 | Resultado | HTTP | Cuerpo |
 |---|---|---|
-| Registrado | 201 | `data` con `id`, `title`, `author`, `description`, `quantity`, `shelfLabel` (nulo), `createdAt`, `updatedAt`. Los textos son los guardados, ya recortados. |
+| Registrado | 201 | `data` con `id`, `title`, `author`, `categoryId`, `category`, `description`, `quantity`, `shelfLabel` (nulo), `createdAt`, `updatedAt`. Los textos son los guardados, ya recortados. |
 | Datos inválidos | 400 | `VALIDATION_ERROR`, con `fields`. |
 | Sin sesión | 401 | `UNAUTHENTICATED`: "Debe iniciar sesión." |
 | Origen no permitido | 403 | `FORBIDDEN`. |
@@ -255,7 +260,7 @@ No requiere sesión.
 | "Escriba un título o autor para buscar." | `q` ausente, vacío o solo espacios o marcas. |
 | "El texto de búsqueda no puede superar 200 caracteres." | Más de 200 caracteres. |
 
-**Respuesta 200:** `data` es la lista de libros y `meta.total` es su cantidad. Cada elemento trae `id`, `title`, `author`, `quantity` y `shelfLabel` (nulo si no tiene). No incluye descripción ni columnas normalizadas.
+**Respuesta 200:** `data` es la lista de libros y `meta.total` es su cantidad. Cada elemento trae `id`, `title`, `author`, `category`, `quantity` y `shelfLabel` (nulo si no tiene). No incluye descripción ni columnas normalizadas.
 
 **Sin coincidencias:** 200 con lista vacía y `total` igual a 0. No es un error.
 
@@ -282,7 +287,7 @@ No requiere sesión.
 2. Helmet.
 3. Sesión.
 4. Para `/api`: `Cache-Control: no-store`, lector de JSON con límite de 16 kB, verificación de origen y tipo de contenido, limitador general.
-5. Rutas `/api/auth` y `/api/books`.
+5. Rutas `/api/auth`, `/api/books`, `/api/categories` y `/api/admin/books`.
 6. 404 JSON (`NOT_FOUND`) para el resto de `/api`.
 7. Guardia de `/admin`.
 8. Archivos estáticos de `public/`.
@@ -291,6 +296,31 @@ No requiere sesión.
 **Errores generales:**
 - JSON mal formado o cuerpo mayor de 16 kB: 400 `VALIDATION_ERROR`.
 - Cualquier error no previsto: 500 `INTERNAL_ERROR` con mensaje genérico. Nunca incluye trazas, rutas ni mensajes de la base de datos.
+
+### 6.7. `GET /api/categories` (HU-010, público)
+
+No requiere sesión. Responde 200 con `data` como lista de categorías (`id`, `name`) ordenada por nombre normalizado. No expone `normalized_name`.
+
+### 6.8. `POST /api/categories` (HU-010, solo Administración)
+
+**Entrada:** `name`, texto obligatorio de 1 a 60 caracteres tras recortar.
+
+**Orden de comprobaciones:** sesión → origen y tipo de contenido → validación → duplicado.
+
+| Resultado | HTTP | Cuerpo |
+|---|---|---|
+| Creada | 201 | `data` con `id` y `name` recortado. |
+| Nombre inválido | 400 | `VALIDATION_ERROR`, con `fields.name`. |
+| Sin sesión | 401 | `UNAUTHENTICATED`. |
+| Nombre duplicado tras normalizar | 409 | `CONFLICT`: «Ya existe una categoría con ese nombre.» |
+
+### 6.9. `GET /api/admin/books` (HU-006, solo Administración)
+
+Requiere sesión válida. Admite los parámetros opcionales `categoryId`, `q` y `page`. Si se omite `categoryId`, incluye todas las categorías; si se omite `q` o queda vacío tras recortar, no aplica filtro por texto. Cuando ambos filtros están presentes, deben coincidir la categoría y el texto en título o autor. `q` admite hasta 200 caracteres.
+
+`page` debe ser un entero positivo y por defecto es 1. Cada página contiene 10 libros, ordenados por título normalizado, autor normalizado e identificador. Si la página solicitada supera el total, se usa la última página disponible; si no hay resultados, `page` es 1 y `totalPages` es 0.
+
+**Respuesta 200:** `data` contiene los libros de la página y `meta` contiene `total`, `page`, `pageSize` y `totalPages`. Cada libro incluye `id`, `title`, `author`, `category`, `quantity` y `shelfLabel`. Los parámetros repetidos, tipos inválidos y categorías inexistentes responden 400 `VALIDATION_ERROR`. Sin sesión responde 401 `UNAUTHENTICATED`.
 
 ## 7. Interfaz
 
@@ -338,6 +368,7 @@ Usa `base.css`, `layout.css`, `components.css` y `admin.css`. Entrada: `public/j
 |---|---|
 | Título | Etiqueta "Título", obligatorio, `maxlength` 200. |
 | Autor | Etiqueta "Autor", obligatorio, `maxlength` 150. |
+| Categoría | Obligatoria, selector del catálogo. Permite crear una categoría nueva desde el formulario (HU-010). |
 | Descripción | Etiqueta "Descripción (opcional)", área de texto, `maxlength` 2000. |
 | Cantidad inicial | Etiqueta "Cantidad inicial". Campo de texto con teclado numérico, no `type="number"`, para que un texto no numérico llegue como valor inválido y reciba el mensaje correcto. |
 | Botón | "Registrar libro". |
@@ -376,6 +407,7 @@ Usa `base.css`, `layout.css`, `components.css` y `public.css`. Entrada: `public/
 **Tarjeta de libro (`.book-card`):**
 - Título como encabezado.
 - "Autor: …".
+- "Categoría: …".
 - "Cantidad: N". Si N es 0, se añade la insignia con el texto "agotado", junto a la cantidad (no solo color).
 - "Estante: …", o "Estante no asignado" si no tiene.
 - Todos los textos con `textContent`.
@@ -384,7 +416,7 @@ Usa `base.css`, `layout.css`, `components.css` y `public.css`. Entrada: `public/
 
 ### 7.4. Búsqueda del administrador, sección de `admin/index.html` (HU-006)
 
-Mismas reglas, estados y textos que la 7.3, con la misma tarjeta. Cada pantalla conecta su formulario en `admin/books.js`. La tarjeta del administrador incluye un contenedor de acciones vacío, que se rellena en el Sprint 2 con "Ver información", "Editar" y "Eliminar" (D-02). La búsqueda usa el mismo endpoint público. Una sesión vencida se detecta al recargar la página o al realizar una operación de modificación. RN-T07 de SPEC-002 sustituye a RN-B07 a partir del Sprint 2.
+La búsqueda por título o autor conserva las reglas de la 7.3 y usa el endpoint público. Al abrir o volver a la sección de búsqueda, Administración ve el catálogo completo sin filtros. También puede seleccionar una categoría o "Todas las categorías", combinarla con texto opcional y explorar el catálogo aunque el texto esté vacío. `admin/books.js` consume `GET /api/admin/books`, muestra 10 resultados por página y conserva los filtros al avanzar o retroceder. La interfaz incluye el total, la página actual y el total de páginas. Una sesión vencida se redirige a `login.html`. Las tarjetas incluyen las acciones disponibles para Administración según RN-T07 de SPEC-002.
 
 ### 7.5. Base de interfaz mínima
 
@@ -520,6 +552,7 @@ Los casos con libros agotados o sin estante usan datos insertados directamente e
 | PC-13 | La búsqueda no cambia los datos, funciona sin cookie y un `q` repetido da 400. | RN-B01 |
 | PC-14 | `meta.total` coincide con el número de elementos. | §6.3 |
 | PC-15 | Los elementos no incluyen descripción ni columnas normalizadas. | §6.3 |
+| PC-16 | La exploración administrativa requiere sesión, filtra por categoría y texto opcionales, pagina de 10 en 10, informa metadatos y limita páginas fuera de rango. | §6.9 |
 
 ### 9.5. Interfaz
 
@@ -633,6 +666,8 @@ Se aplica la Definition of Done de SPEC-000 §7 completa para este incremento:
 | | CA-008 Orden | §6.3 | PC-10, V-19 | T-19, T-23 |
 | | CA-009 Búsqueda del estudiante *(parcial, D-02)* | §7.3, RN-B07 | V-21 | T-21 |
 | | CA-010 Búsqueda del administrador *(parcial, D-02)* | §7.4, RN-B07 | V-21, V-22 | T-22 |
+| | CA-011 Explorar por categoría en Administración | §6.9, §7.4 | PC-16 | |
+| | CA-012 Paginación en Administración | §6.9, §7.4 | PC-16 | |
 
 ---
 

@@ -8,7 +8,7 @@ Como administrador de biblioteca o estudiante, quiero ver la información de un 
 ### CA-001-Abrir la información desde la búsqueda
 **Dado** que una persona (con o sin sesión) tiene resultados de búsqueda en la página que le corresponde,
 **cuando** selecciona la opción "Ver información" de un libro,
-**entonces** el sistema abre un panel sobre la misma página de búsqueda con el título, autor, descripción, estante y cantidad de ese libro.
+**entonces** el sistema abre un panel sobre la misma página de búsqueda con el título, autor, categoría, descripción, estante y cantidad de ese libro.
 
 ### CA-002-Libro sin descripción
 **Dado** que el libro no tiene descripción registrada,
@@ -52,7 +52,7 @@ Como administrador de biblioteca o estudiante, quiero ver la información de un 
 
 ## Reglas del Negocio
 RN-001: Ver la información es de solo lectura y no modifica ningún dato. Cualquier persona puede hacerlo sin cuenta ni sesión. El administrador la abre desde su página de búsqueda en el área de administración, que exige sesión válida (ver HU-001).
-RN-002: La información de un libro incluye título, autor, descripción, estante y cantidad, y además la sinopsis y el índice cuando existen.
+RN-002: La información de un libro incluye título, autor, categoría, descripción, estante y cantidad, y además la sinopsis y el índice cuando existen.
 RN-003: Estudiantes y administradores ven los mismos datos. Las opciones "Editar" y "Eliminar" solo se muestran a la Administración con sesión válida.
 RN-004: Cuando un dato no existe, se muestra así: descripción vacía como "Sin descripción", estante sin asignar como "Estante no asignado", cantidad 0 con la marca "agotado". La sinopsis y el índice ausentes no se muestran; no aparece su sección.
 RN-005: Los textos se muestran como texto plano: no se interpreta formato ni código HTML. Se respetan los saltos de línea.
@@ -62,6 +62,7 @@ RN-007: La información se presenta en un panel sobre la página de búsqueda, s
 ## Dependencias
 * SPEC-000-foundation v2.0 (stack, estructura, seguridad y convenciones). Esta historia no exige cambios en la estructura de directorios.
 * HU-002-Registrar Libro físico (deben existir libros registrados con título, autor y cantidad).
+* HU-010-Categorizar libros (la categoría se muestra en el detalle).
 * HU-006-Búsqueda de libros por nombre o autor: la opción "Ver información" parte de sus resultados.
 * HU-001-Inicio de sesión (necesaria para la página de búsqueda del administrador).
 * HU-003-Organizar libros por estante: provee el estante que se muestra.

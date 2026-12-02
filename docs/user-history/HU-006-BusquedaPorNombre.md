@@ -8,7 +8,7 @@ Como administrador de biblioteca o estudiante, quiero buscar un libro por títul
 ### CA-001-Búsqueda por título
 **Dado** que una persona (con o sin sesión) está en la página de búsqueda que le corresponde,
 **cuando** escribe parte del título de un libro registrado y ejecuta la búsqueda,
-**entonces** el sistema muestra los libros cuyo título contiene ese texto, cada uno con su título, autor, cantidad y estante.
+**entonces** el sistema muestra los libros cuyo título contiene ese texto, cada uno con su título, autor, categoría, cantidad y estante.
 
 ### CA-002-Búsqueda por autor
 **Dado** que una persona está en la página de búsqueda que le corresponde,
@@ -57,14 +57,25 @@ Como administrador de biblioteca o estudiante, quiero buscar un libro por títul
 **entonces** se aplican las mismas reglas de búsqueda y cada resultado le ofrece las opciones "Ver información", "Editar" y "Eliminar".
 *Nota:* en el Sprint 1 el administrador ve el contenedor de acciones vacío. "Editar" y "Eliminar" se completan en el Sprint 2 (HU-004 y HU-005) y "Ver información" con la capacidad 7.
 
+### CA-011-Explorar por categoría en Administración
+**Dado** que el administrador tiene una sesión válida,
+**cuando** abre o vuelve a la página de búsqueda, o selecciona una categoría o "Todas las categorías" y, opcionalmente, escribe texto para buscar por título o autor,
+**entonces** al abrir o volver se muestran todos los libros sin filtros; al seleccionar filtros se muestran los que coinciden con ambos, y sin texto se muestran todos los libros de la categoría seleccionada o del catálogo completo.
+
+### CA-012-Paginación en Administración
+**Dado** que la búsqueda administrativa devuelve resultados,
+**cuando** hay más de 10 libros,
+**entonces** se muestran 10 por página y el administrador puede avanzar o retroceder, conservando los filtros seleccionados. La página actual y el total de páginas se indican en la interfaz.
+
 ## Reglas del Negocio
 RN-001: La búsqueda es de solo lectura y no modifica ningún dato. Cualquier persona puede buscar sin cuenta ni sesión. El administrador usa una página de búsqueda propia dentro del área de administración, que exige sesión válida (ver HU-001).
 RN-002: Un único campo de texto busca en el título y en el autor. Un libro coincide si el texto buscado aparece en cualquiera de los dos.
 RN-003: La coincidencia es parcial y no distingue mayúsculas ni tildes. Los espacios al inicio y al final del texto se ignoran. El texto se busca como una frase y los caracteres especiales se tratan como texto normal. La búsqueda y la regla de duplicados (HU-002 y HU-004) usan la misma normalización: ninguna distingue mayúsculas, tildes ni espacios sobrantes.
-RN-004: Un texto vacío o formado solo por espacios no ejecuta la búsqueda y no devuelve el catálogo. La validación se ejecuta en el backend. La longitud máxima del texto es de 200 caracteres.
-RN-005: Cada resultado muestra título, autor, cantidad y estante. Muestra la marca "agotado" cuando la cantidad es 0 y el texto "Estante no asignado" cuando no tiene estante. Los libros agotados o sin estante siempre pueden aparecer en los resultados.
-RN-006: Los resultados se ordenan alfabéticamente por título, sin distinguir mayúsculas ni tildes, y por autor cuando los títulos coinciden. En el MVP no hay paginación ni límite de resultados.
+RN-004: En la búsqueda pública, un texto vacío o formado solo por espacios no ejecuta la búsqueda y no devuelve el catálogo. En la búsqueda administrativa el texto es opcional; sin texto se pueden explorar libros por categoría o el catálogo completo. La validación se ejecuta en el backend. La longitud máxima del texto es de 200 caracteres.
+RN-005: Cada resultado muestra título, autor, categoría, cantidad y estante. Muestra la marca "agotado" cuando la cantidad es 0 y el texto "Estante no asignado" cuando no tiene estante. Los libros agotados o sin estante siempre pueden aparecer en los resultados.
+RN-006: Los resultados se ordenan alfabéticamente por título, sin distinguir mayúsculas ni tildes, y por autor cuando los títulos coinciden. La búsqueda pública no tiene paginación ni límite. La administrativa devuelve 10 resultados por página.
 RN-007: "Ver información" está disponible para todos. "Editar" y "Eliminar" solo se muestran a la Administración con sesión válida, y el backend rechaza igualmente cualquier intento de editar o eliminar sin sesión (ver HU-004 y HU-005).
+RN-008: La exploración administrativa combina opcionalmente categoría y texto. El endpoint y sus resultados requieren sesión válida; los parámetros inválidos se rechazan con 400. La paginación administrativa devuelve metadatos de total, página actual, tamaño de página y total de páginas.
 
 ## Dependencias
 * SPEC-000-foundation v2.0 (stack, estructura, seguridad y convenciones).
@@ -73,12 +84,13 @@ RN-007: "Ver información" está disponible para todos. "Editar" y "Eliminar" so
 * HU-003-Organizar libros por estante (el estante asignado se muestra en los resultados).
 * HU-004-Editar Libros registrados y HU-005-Eliminar libro (sus acciones parten de estos resultados).
 * Historia de información del libro (capacidad 7): provee la opción "Ver información". Sin ella, los resultados se muestran sin esa opción.
-* Tabla `books` en SQLite. La especificación del modelo de datos debe definir cómo se logra la búsqueda sin distinguir tildes.
+* HU-010-Categorizar libros (la categoría se muestra en los resultados).
+* Tabla `books` y catálogo de categorías en SQLite. La especificación del modelo de datos debe definir cómo se logra la búsqueda sin distinguir tildes.
 * HU-009-Filtrar lista de libros con IA comparte esta página de búsqueda y es la alternativa cuando falla la IA.
 
 ## Fuera de Alcance
 * Ver la información completa del libro (capacidad 7).
-* Filtros manuales, orden elegido por el usuario y paginación.
+* Filtros manuales adicionales, orden elegido por el usuario y paginación de la búsqueda pública.
 * Búsqueda en lenguaje natural con IA (HU-009).
 * Búsqueda por descripción, estante u otros campos.
 * Búsqueda por palabras sueltas en cualquier orden, corrección de errores de escritura, sugerencias y autocompletado.

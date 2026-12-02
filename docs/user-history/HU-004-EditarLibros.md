@@ -1,18 +1,18 @@
 # HU-004-Editar Libros registrados
 
 ## Historia de usuario
-Como administrador de biblioteca, quiero editar el título, autor, descripción y cantidad de un libro ya registrado, para corregir errores de registro o actualizar esos datos.
+Como administrador de biblioteca, quiero editar el título, autor, categoría, descripción y cantidad de un libro ya registrado, para corregir errores de registro o actualizar esos datos.
 
 ## Criterio de aceptación
 
 ### CA-001-Abrir la edición desde la búsqueda
 **Dado** que el administrador tiene una sesión válida y buscó un libro,
 **cuando** el libro aparece en los resultados y selecciona la opción "Editar",
-**entonces** el sistema muestra un formulario con el título, autor, descripción y cantidad actuales del libro, listos para modificar.
+**entonces** el sistema muestra un formulario con el título, autor, categoría, descripción y cantidad actuales del libro, listos para modificar.
 
 ### CA-002-Edición exitosa
 **Dado** que el administrador está en el formulario de edición de un libro,
-**cuando** modifica uno o más de los cuatro datos con valores válidos y confirma,
+**cuando** modifica uno o más datos con valores válidos y confirma,
 **entonces** el sistema guarda los cambios y muestra un mensaje de confirmación. Tras recargar la página o reiniciar el servidor, el libro conserva los datos nuevos.
 
 ### CA-003-Cantidad en cero
@@ -22,7 +22,7 @@ Como administrador de biblioteca, quiero editar el título, autor, descripción 
 
 ### CA-004-Campos obligatorios vacíos
 **Dado** que el administrador está en el formulario de edición de un libro,
-**cuando** deja el título, el autor o la cantidad vacíos (o con título o autor formados solo por espacios),
+**cuando** deja el título, el autor, la categoría o la cantidad vacíos (o con título o autor formados solo por espacios),
 **entonces** el sistema no guarda ningún cambio, el libro conserva sus datos anteriores e indica cada campo obligatorio que falta.
 
 ### CA-005-Cantidad inválida
@@ -47,8 +47,8 @@ Como administrador de biblioteca, quiero editar el título, autor, descripción 
 
 ## Reglas del Negocio
 RN-001: Solo la Administración con sesión válida puede editar libros (ver HU-001). La opción "Editar" solo se muestra a la Administración, pero el backend rechaza igualmente cualquier solicitud sin sesión válida.
-RN-002: Los datos editables son título, autor, descripción y cantidad. El estante no se modifica en esta historia; se cambia únicamente con la funcionalidad de organizar libros por estante (HU-003).
-RN-003: El título y el autor son obligatorios y deben tener contenido tras eliminar los espacios al inicio y al final. La descripción es opcional y se puede dejar vacía.
+RN-002: Los datos editables son título, autor, categoría, descripción y cantidad. La categoría se elige del catálogo y la Administración puede agregar una nueva desde el formulario (HU-010). El estante no se modifica en esta historia; se cambia únicamente con la funcionalidad de organizar libros por estante (HU-003).
+RN-003: El título, el autor y la categoría son obligatorios. El título y el autor deben tener contenido tras eliminar los espacios al inicio y al final. La descripción es opcional y se puede dejar vacía.
 RN-004: La cantidad se edita escribiendo el valor total nuevo, un número entero entre 0 y 999. No se suma ni se resta sobre la cantidad actual. Un libro con cantidad 0 sigue registrado y solo se retira del catálogo eliminándolo (capacidad 5).
 RN-005: No pueden existir dos libros con el mismo título y autor. La comparación no distingue mayúsculas, tildes ni espacios sobrantes al inicio, al final o repetidos dentro del texto. Al editar, el libro se compara únicamente contra los demás libros, no contra sí mismo.
 RN-006: Las validaciones se ejecutan en el backend. La base de datos impide además cantidades fuera del rango de 0 a 999. Si algún dato es inválido, no se guarda ningún cambio. Los límites son: título 200 caracteres, autor 150 y descripción 2000.
@@ -70,6 +70,6 @@ RN-007: Editar un libro no modifica otros libros ni su estante. No se guarda his
 * Sumar o restar ejemplares sobre la cantidad actual.
 * Historial o auditoría de cambios (quién editó qué y cuándo).
 * Edición de varios libros a la vez.
-* Campos adicionales como ISBN, editorial, año, categoría o portada.
+* Campos adicionales como ISBN, editorial, año o portada.
 * Digitalización de descripción, sinopsis o índice mediante escaneo (capacidad 8).
 * Cómo se muestra la marca "agotado" en los resultados de búsqueda (definido en HU-006) y en el detalle del libro (capacidad 7).

@@ -4,8 +4,7 @@ Catálogo digital para una biblioteca estudiantil. La Administración registra y
 mantiene los libros; los estudiantes los buscan y ven en qué estante están, sin
 necesidad de cuenta.
 
-> **Estado:** en desarrollo. Ya funciona el inicio de sesión de la
-> Administración (HU-001); el catálogo de libros todavía no está implementado.
+> **Estado:** en desarrollo. Incluye administración de libros y búsqueda pública.
 
 ## Para quién es
 
@@ -23,8 +22,9 @@ necesidad de cuenta.
 3. Organizar los libros por etiqueta de estante.
 4. Editar libros, incluida la cantidad (puede llegar a 0).
 5. Eliminar libros.
-6. Buscar por nombre o autor. Cada resultado muestra título, autor, categoría, estante y
-   la marca "agotado" si corresponde.
+6. Buscar por nombre o autor. Administración también puede explorar por categoría,
+   con texto opcional y resultados paginados de 10 en 10. Cada resultado muestra título,
+   autor, categoría, estante y la marca "agotado" si corresponde.
 7. Ver el detalle del libro: estante, cantidad y estado "agotado".
 
 Un título con cantidad 0 se muestra como **agotado** y sigue en el catálogo
@@ -33,7 +33,7 @@ hasta que la Administración lo elimine.
 **Para después**
 
 - Digitalizar descripción, sinopsis e índice escaneando las páginas.
-- Filtrar la lista de libros, manualmente o con inteligencia artificial.
+- Filtros manuales adicionales y búsqueda con inteligencia artificial.
 - Editar y eliminar categorías.
 
 **Fuera del alcance**
