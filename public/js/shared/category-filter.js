@@ -36,11 +36,13 @@ function option(value, text) {
  * @param {HTMLElement} options.summaryContainer resumen compartido con la búsqueda
  * @param {HTMLElement} options.resultsContainer zona de resultados compartida con la búsqueda
  * @param {(books: object[]) => void} options.renderBooks dibuja las tarjetas (§7.1)
+ * @param {() => void} [options.onFilterStart] avisa de que el filtro toma la zona de resultados
  */
-export function initializeCategoryFilter({ form, select, button, statusBox, errorBox, summaryContainer, resultsContainer, renderBooks }) {
+export function initializeCategoryFilter({ form, select, button, statusBox, errorBox, summaryContainer, resultsContainer, renderBooks, onFilterStart }) {
   let loaded = false;
   let loadToken = 0;
   let filterToken = 0;
+  let lastCategoryId = null;
 
   function setStatus(text, kind) {
     statusBox.textContent = text;
@@ -98,6 +100,8 @@ export function initializeCategoryFilter({ form, select, button, statusBox, erro
 
   async function runFilter(categoryId) {
     const token = ++filterToken;
+    lastCategoryId = categoryId;
+    onFilterStart?.();
     renderSummary('');
     renderState(TEXTS.loading, 'loading');
     button.disabled = true;
@@ -159,6 +163,10 @@ export function initializeCategoryFilter({ form, select, button, statusBox, erro
   return {
     /** Vuelve a cargar la lista de categorías (al volver a «Buscar libros» en Administración). */
     reload: loadCategories,
+    /** D-44: repite el último filtro para que la lista refleje la base de datos (tras editar, eliminar…). */
+    repeat() {
+      return lastCategoryId === null ? Promise.resolve() : runFilter(lastCategoryId);
+    },
     /** Invalida un filtrado en curso cuando otra acción (la búsqueda) toma la zona de resultados. */
     cancelPending() {
       filterToken += 1;

@@ -114,7 +114,7 @@ function formatAvailability(quantity) {
 // HU-006: búsqueda de libros en la sección "Buscar libros" de Administración.
 export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
   const form = document.getElementById('search-form');
-  if (!form) return { repeatLastSearch() {}, focusEditButton() {}, focusScanButton() {} };
+  if (!form) return { renderBooks() {}, repeatLastSearch() {}, focusEditButton() {}, focusScanButton() {} };
   const input = document.getElementById('search-input');
   const errorBox = document.getElementById('search-error');
   const submitButton = document.getElementById('search-submit');
@@ -287,6 +287,8 @@ export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
   });
 
   return {
+    /** HU-009: el filtro por categoría dibuja sus resultados con estas mismas tarjetas (SPEC-003 §7.1). */
+    renderBooks: (books) => renderResults(books),
     /** HU-004 (D-25): repite la última búsqueda para que la lista refleje la base de datos. */
     repeatLastSearch() {
       return lastQuery === null ? Promise.resolve() : runSearch(lastQuery);
