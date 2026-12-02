@@ -112,9 +112,9 @@ function formatAvailability(quantity) {
 }
 
 // HU-006: búsqueda de libros en la sección "Buscar libros" de Administración.
-export function initializeBookSearch({ onEdit, onDelete } = {}) {
+export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
   const form = document.getElementById('search-form');
-  if (!form) return { repeatLastSearch() {}, focusEditButton() {} };
+  if (!form) return { repeatLastSearch() {}, focusEditButton() {}, focusScanButton() {} };
   const input = document.getElementById('search-input');
   const errorBox = document.getElementById('search-error');
   const submitButton = document.getElementById('search-submit');
@@ -213,7 +213,14 @@ export function initializeBookSearch({ onEdit, onDelete } = {}) {
         attributes: { type: 'button', 'aria-label': `Eliminar «${book.title}»`, 'data-delete-id': String(book.id) },
       });
       deleteButton.addEventListener('click', () => onDelete?.(book, deleteButton));
-      actions.append(editButton, deleteButton);
+      // HU-008: digitalizar el índice o la portada (solo Administración).
+      const scanButton = createElement('button', {
+        className: 'btn btn-secondary',
+        text: 'Digitalizar',
+        attributes: { type: 'button', 'aria-label': `Digitalizar «${book.title}»`, 'data-scan-id': String(book.id) },
+      });
+      scanButton.addEventListener('click', () => onScan?.(book, scanButton));
+      actions.append(editButton, deleteButton, scanButton);
 
       item.append(card, actions);
       grid.append(item);
@@ -283,6 +290,15 @@ export function initializeBookSearch({ onEdit, onDelete } = {}) {
     /** HU-004 (D-25): repite la última búsqueda para que la lista refleje la base de datos. */
     repeatLastSearch() {
       return lastQuery === null ? Promise.resolve() : runSearch(lastQuery);
+    },
+    /** HU-008: devuelve el foco al botón "Digitalizar" de esa tarjeta, si sigue en la lista. */
+    focusScanButton(bookId) {
+      for (const button of resultsContainer.querySelectorAll('[data-scan-id]')) {
+        if (button.dataset.scanId === String(bookId)) {
+          button.focus();
+          return;
+        }
+      }
     },
     /** HU-004: devuelve el foco al botón "Editar" de esa tarjeta, si sigue en la lista. */
     focusEditButton(bookId) {

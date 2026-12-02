@@ -21,6 +21,8 @@ import {
   registerBookEditRoutes,
   registerBookDeleteRoutes,
   registerBookOcrRoutes,
+  registerBookScannedTextRoutes,
+  registerBookDetailsRoutes,
 } from './modules/books/books.routes.js';
 import { registerShelfAssignmentsRoutes } from './modules/books/shelf-assignments.routes.js';
 import { normalizeText } from './utils/normalize-text.js';
@@ -91,6 +93,9 @@ export function createApp({ env, db, routers = {}, sessionOptions, bcryptCost, a
     });
   };
   api.put('/books/:id/shelf', requireAdminSession);
+  // HU-008: the scanned text is the only JSON body allowed up to 128 kB (D-40). The session is checked
+  // first and the larger reader applies to this route only; every other route keeps the 16 kB limit.
+  api.put('/books/:id/scanned-text/:section', requireAdminSession, express.json({ limit: '128kb' }));
   if (!routers.books) {
     api.get('/books/:id', requireAdminSession);
     api.put('/books/:id', requireAdminSession, express.json({ limit: '16kb', strict: false }));
@@ -120,6 +125,8 @@ export function createApp({ env, db, routers = {}, sessionOptions, bcryptCost, a
     registerBookShelfRoutes(booksRouter, { requireAdmin: requireAdminSession, controller: booksController });
     registerBookEditRoutes(booksRouter, { requireAdmin: requireAdminSession, controller: booksController });
     registerBookDeleteRoutes(booksRouter, { requireAdmin: requireAdminSession, controller: booksController });
+    registerBookDetailsRoutes(booksRouter, { controller: booksController });
+    registerBookScannedTextRoutes(booksRouter, { requireAdmin: requireAdminSession, controller: booksController });
     registerBookOcrRoutes(booksRouter, {
       requireAdmin: requireAdminSession,
       ocrLimiter: ocrLimiter ?? createOcrLimiter(),

@@ -4,6 +4,7 @@ import { initializeBookRegistration, initializeBookSearch } from './books.js';
 import { initializeBookEdit } from './book-edit.js';
 import { initializeShelfAssignments } from './shelves.js';
 import { initializeBookDelete } from './book-delete.js';
+import { initializeScan } from './scan.js';
 
 const sectionButtons = document.querySelectorAll('[data-section]');
 const logoutButton = document.getElementById('logout');
@@ -36,15 +37,16 @@ logoutButton?.addEventListener('click', async () => {
   }
 });
 
-// Four sections, one visible at a time (D-23). "Buscar libros" is shown on load.
-// "Editar libro" has no header button: while it is visible, its origin ("Buscar libros") is marked.
-const SECTION_NAMES = ['buscar', 'registrar', 'asignar', 'editar'];
+// Five sections, one visible at a time (D-23, D-44). "Buscar libros" is shown on load.
+// "Editar libro" and "Digitalizar libro" have no header button: while one is visible, its origin
+// ("Buscar libros") is marked.
+const SECTION_NAMES = ['buscar', 'registrar', 'asignar', 'editar', 'digitalizar'];
 const shelves = initializeShelfAssignments();
 // Sections that reload their content every time their button is pressed.
 const onButtonPress = { asignar: () => shelves.show() };
 
 function showSection(name) {
-  const markedButton = name === 'editar' ? 'buscar' : name;
+  const markedButton = name === 'editar' || name === 'digitalizar' ? 'buscar' : name;
   for (const sectionName of SECTION_NAMES) {
     const section = document.getElementById(`seccion-${sectionName}`);
     if (section) section.hidden = sectionName !== name;
@@ -75,8 +77,26 @@ const deletion = initializeBookDelete({
   messages: getMessagesContainer(),
   repeatSearch: () => search.repeatLastSearch(),
 });
+// HU-008: «Digitalizar» en una tarjeta abre la sección «Digitalizar libro» (SPEC-003 §7.7).
+// Al guardar, o si el libro ya no existe, se vuelve a «Buscar libros», se repite la última búsqueda y el
+// mensaje recibe el foco (D-44). Al cancelar no cambia nada: el foco vuelve al botón de la tarjeta.
+const scan = initializeScan({
+  showSection,
+  onFinish({ message, kind, bookId }) {
+    showSection('buscar');
+    if (message) {
+      search.repeatLastSearch();
+      const container = getMessagesContainer();
+      showMessage(container, message, kind);
+      container.focus();
+    } else {
+      search.focusScanButton(bookId);
+    }
+  },
+});
 const search = initializeBookSearch({
   onEdit: (book) => edit.open(book.id),
   onDelete: (book, button) => deletion.open(book, button),
+  onScan: (book) => scan.open(book),
 });
 initializeBookRegistration();

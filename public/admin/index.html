@@ -126,6 +126,51 @@
         </div>
       </form>
     </section>
+    <section id="seccion-digitalizar" class="admin-section stack" aria-labelledby="titulo-digitalizar" hidden>
+      <h2 id="titulo-digitalizar" tabindex="-1">Digitalizar libro</h2>
+      <div id="scan-messages" aria-live="polite" aria-atomic="true"></div>
+      <form id="scan-form" class="stack" novalidate>
+        <fieldset class="scan-fieldset" id="scan-section-field" aria-describedby="scan-section-error">
+          <legend>¿Qué desea digitalizar?</legend>
+          <label class="radio-option"><input type="radio" name="scan-section" value="index"> Índice</label>
+          <label class="radio-option"><input type="radio" name="scan-section" value="cover"> Portada</label>
+          <p id="scan-section-error" class="field-error" hidden></p>
+        </fieldset>
+        <div class="field">
+          <label for="scan-photos">Fotografías</label>
+          <input id="scan-photos" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="scan-photos-help scan-photos-error">
+          <p id="scan-photos-help" class="field-help">Hasta 5 fotografías de 5 MB cada una (JPEG, PNG o WebP). Se procesan en el orden de la lista.</p>
+          <p id="scan-photos-error" class="field-error" hidden></p>
+          <ul id="scan-photo-list" class="photo-list" aria-label="Fotografías seleccionadas"></ul>
+        </div>
+        <div class="form-actions">
+          <button id="scan-extract" type="submit" class="btn btn-primary">Extraer texto</button>
+          <button id="scan-cancel" type="button" class="btn btn-secondary">Cancelar</button>
+        </div>
+      </form>
+      <form id="scan-review" class="stack" novalidate hidden>
+        <div id="scan-truncated" hidden></div>
+        <div class="field">
+          <label for="scan-text">Texto extraído (revíselo y corríjalo antes de guardar)</label>
+          <textarea id="scan-text" class="review-textarea" maxlength="20000" rows="16" aria-describedby="scan-text-error"></textarea>
+          <p id="scan-text-error" class="field-error" hidden></p>
+        </div>
+        <div class="form-actions">
+          <button id="scan-save" type="submit" class="btn btn-primary">Guardar texto</button>
+          <button id="scan-review-cancel" type="button" class="btn btn-secondary">Cancelar</button>
+        </div>
+      </form>
+      <dialog id="scan-replace-dialog" class="confirm-dialog" aria-labelledby="scan-replace-title" aria-describedby="scan-replace-text">
+        <h2 id="scan-replace-title" class="confirm-dialog-title">¿Reemplazar el texto?</h2>
+        <div class="confirm-dialog-body">
+          <p id="scan-replace-text"></p>
+        </div>
+        <div class="confirm-dialog-actions">
+          <button id="scan-replace-cancel" type="button" class="btn btn-secondary">Cancelar</button>
+          <button id="scan-replace-confirm" type="button" class="btn btn-primary">Reemplazar texto</button>
+        </div>
+      </dialog>
+    </section>
   </main>
   <dialog id="delete-dialog" class="confirm-dialog" aria-labelledby="delete-dialog-title">
     <h2 id="delete-dialog-title" class="confirm-dialog-title">¿Eliminar este libro?</h2>

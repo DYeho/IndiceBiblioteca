@@ -61,6 +61,32 @@ export function registerBookDeleteRoutes(router, { requireAdmin, controller }) {
   return router;
 }
 
+// HU-007: información pública del libro (sin sesión, D-32). Debe registrarse sin guardia de sesión.
+export function registerBookDetailsRoutes(router, { controller }) {
+  if (!router || typeof router.get !== 'function' || !controller || typeof controller.getDetails !== 'function') {
+    throw new TypeError('A router and a book details controller are required.');
+  }
+
+  router.get('/:id/details', controller.getDetails);
+  return router;
+}
+
+// HU-008: guardado del texto revisado de una sección (solo Administración).
+export function registerBookScannedTextRoutes(router, { requireAdmin, controller }) {
+  if (
+    !router ||
+    typeof router.put !== 'function' ||
+    typeof requireAdmin !== 'function' ||
+    !controller ||
+    typeof controller.saveScannedText !== 'function'
+  ) {
+    throw new TypeError('A router, admin guard and a scanned text controller are required.');
+  }
+
+  router.put('/:id/scanned-text/:section', requireAdmin, controller.saveScannedText);
+  return router;
+}
+
 // HU-008: lectura del texto de las fotografías (solo Administración).
 // Orden: sesión → limitador de digitalización → el libro existe → carga de fotos → lectura.
 export function registerBookOcrRoutes(router, { requireAdmin, ocrLimiter, uploadPhotos, controller }) {
