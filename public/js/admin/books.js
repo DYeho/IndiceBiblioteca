@@ -97,9 +97,9 @@ function renderState(container, text, modifier) {
 }
 
 // HU-006: búsqueda de libros en la sección "Buscar libros" de Administración.
-export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
+export function initializeBookSearch({ onEdit, onDelete, onScan, onCategories } = {}) {
   const form = document.getElementById('search-form');
-  if (!form) return { repeatLastSearch() {}, focusEditButton() {}, focusScanButton() {} };
+  if (!form) return { renderBooks() {}, repeatLastSearch() {}, focusEditButton() {}, focusScanButton() {}, focusCategoriesButton() {} };
   const input = document.getElementById('search-input');
   const errorBox = document.getElementById('search-error');
   const submitButton = document.getElementById('search-submit');
@@ -166,7 +166,14 @@ export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
         attributes: { type: 'button', 'aria-label': `Digitalizar «${book.title}»`, 'data-scan-id': String(book.id) },
       });
       scanButton.addEventListener('click', () => onScan?.(book, scanButton));
-      actions.append(detailButton, editButton, deleteButton, scanButton);
+      // HU-009: asignar las categorías del libro (solo Administración).
+      const categoriesButton = createElement('button', {
+        className: 'btn btn-secondary',
+        text: 'Categorías',
+        attributes: { type: 'button', 'aria-label': `Categorías de «${book.title}»`, 'data-categories-id': String(book.id) },
+      });
+      categoriesButton.addEventListener('click', () => onCategories?.(book, categoriesButton));
+      actions.append(detailButton, editButton, deleteButton, scanButton, categoriesButton);
       card.append(actions);
 
       item.append(card);
@@ -233,6 +240,8 @@ export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
   });
 
   return {
+    /** HU-009: el filtro por categoría dibuja sus resultados con estas mismas tarjetas (SPEC-003 §7.1). */
+    renderBooks: (books) => renderResults(books),
     /** HU-004 (D-25): repite la última búsqueda para que la lista refleje la base de datos. */
     repeatLastSearch() {
       return lastQuery === null ? Promise.resolve() : runSearch(lastQuery);
@@ -245,6 +254,10 @@ export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
           return;
         }
       }
+    },
+    /** HU-009: devuelve el foco al botón "Categorías" de esa tarjeta, si sigue en la lista. */
+    focusCategoriesButton(bookId) {
+      resultsContainer.querySelector(`[data-categories-id="${bookId}"]`)?.focus();
     },
     /** HU-004: devuelve el foco al botón "Editar" de esa tarjeta, si sigue en la lista. */
     focusEditButton(bookId) {
