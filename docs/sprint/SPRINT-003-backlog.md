@@ -99,7 +99,7 @@ Las ramas `feature/HU-008`, `feature/HU-007`, `feature/HU-009` y `feature/migrat
 | ID | Pendiente | Bloquea |
 |---|---|---|
 | — | Aprobación de SPEC-003 (v0.1, borrador) por el equipo, incluidos sus valores iniciales: 5 fotografías de 5 MB, texto de hasta 20000 caracteres, categorías de hasta 50 caracteres y 10 por libro, 10 extracciones por IP cada 15 minutos y 60 s de tiempo máximo. Aprobado el 29/11/2026 por Equipo completo. | Todo el sprint |
-| D-33 | Excepción del listado (SPEC-000 §10 #2): el filtro por categoría es una lista pública que también ven los estudiantes. Confirmado  por Equipo completo | T-63, T-64, T-65, T-70 |
+| D-33 | Excepción del listado (SPEC-000 §10 #2): el filtro por categoría es una lista pública que también ven los estudiantes. Confirmado el 02/12/2026 por Equipo completo | T-63, T-64, T-65, T-70 |
 | D-39 | Fuente de los datos de idioma del OCR (`@tesseract.js-data/spa` u otra) y opciones exactas de `tesseract.js`. Se fijan con el resultado del prototipo (T-45). Definida: @tesseract.js-data/spa (confirmado en package.json / ocr.service.js). | T-46, T-53 |
 | D-30 | Las primeras migraciones se aplican sobre la base de **desarrollo**, con copia previa del archivo. Nunca sobre datos reales. | T-51 |
 | — | Clasificación de la capacidad 9 en el Product Backlog: Confirmada como Posterior el 02/12/2026 por Equipo completo. | T-71 |
