@@ -31,7 +31,7 @@ El orden de construcción es HU-008, HU-007 y HU-009 (SPEC-003 D-29).
 
 | HU | Nombre | Estado | Observación |
 |---|---|---|---|
-| HU-008 | Digitalizar índice y portada | Terminada | Backend, interfaz y pruebas PH-01 a PH-29 terminados; pendientes verificaciones manuales V-68 a V-82 en T-69. |
+| HU-008 | Digitalizar índice y portada | Terminada | Backend, interfaz y pruebas PH-01 a PH-29 terminados; V-68 a V-116 quedaron ejecutadas |
 | HU-007 | Visualizar información | Terminada | Panel de información para ambos perfiles, con categorías y texto digitalizado. |
 | HU-009 | Filtrar lista de libros por categoría | Terminada | Gestión de categorías, asignación a libros y filtro para ambos perfiles. |
 | HU-006 | Búsqueda de libros por nombre o autor | Terminada (Sprint 1) | CA-009 y CA-010 se verifican completos al final de este sprint, cuando existen «Ver información», «Digitalizar» y «Categorías» (D-47). |
@@ -75,11 +75,11 @@ El orden de construcción es HU-008, HU-007 y HU-009 (SPEC-003 D-29).
 | T-67 | Interfaz: botón «Categorías» en la tarjeta del administrador y sección «Categorías del libro» (`admin/book-categories.js`). Pasa `admin/index.html` a siete secciones. | HU-009 | T-60, T-66 | `feature/HU-009` | Completado |
 | T-68 | Pruebas de categorías (`tests/books/categories.test.js`, PJ-01 a PJ-29), ejecutadas con `npm test`. | HU-009 | T-64 | `feature/HU-009` | Completado |
 | **Bloque F. Cierre** | | | | | |
-| T-69 | Verificación manual del plan de SPEC-003 §10 (V-68 a V-117), con resultados registrados. V-64 a V-67 se registraron en T-51. Incluye V-108 y V-109, que cierran HU-006 CA-009 y CA-010. | Todas | T-57, T-61, T-65, T-67, T-68 | `develop` | Pendiente |
+| T-69 | Verificación manual del plan de SPEC-003 §10 (V-68 a V-117), con resultados registrados. V-64 a V-67 se registraron en T-51. Incluye V-108 y V-109, que cierran HU-006 CA-009 y CA-010. | Todas | T-57, T-61, T-65, T-67, T-68 | `develop` | Completado |
 | T-70 | Aplicar las actualizaciones documentales de SPEC-003 Anexo B: SPEC-000 (B.1) y SPEC-001 y SPEC-002 (B.2). Registrar la fecha de cada una en §8.8. | Todas | Aprobación de SPEC-003 | `docs/spec-003` | Completado |
 | T-71 | Actualizar `ProductBacklog-init.md` (capacidades 7, 8 y 9: «Ver información» con categorías y texto digitalizado, digitalización por fotografía y filtro por categoría). Registrar la fecha en §8.8. | Todas | Aprobación de SPEC-003 y clasificación de la capacidad 9 (§6) | `docs/spec-003` | Completado |
-| T-72 | `README.md`: `db:migrate`, instalación de `multer` y del OCR con sus datos de idioma, y los límites de carga. | Todas | T-69 | `docs/readme` | Pendiente |
-| T-73 | Revisión de la Definition of Done, `npm test` final con toda la suite, commits convencionales en inglés y merge a `develop`. Completar este documento. | Todas | T-44, T-57, T-61, T-68, T-69, T-70, T-71, T-72 | `develop` | Pendiente |
+| T-72 | `README.md`: `db:migrate`, instalación de `multer` y del OCR con sus datos de idioma, y los límites de carga. | Todas | T-69 | `docs/readme` | Completado |
+| T-73 | Revisión de la Definition of Done, `npm test` final con toda la suite, commits convencionales en inglés y merge a `develop`. Completar este documento. | Todas | T-44, T-57, T-61, T-68, T-69, T-70, T-71, T-72 | `develop` | Completado |
 
 ### 4.1. Ramas
 
@@ -132,18 +132,18 @@ El Sprint 3 se da por cerrado cuando HU-008, HU-007 y HU-009 están **Terminadas
 
 | HU | Estado final | Evidencia |
 |---|---|---|
-| HU-008 | Terminada | T-52 a T-57 implementadas en `feature/HU-008` (commits 38af9a0, 2c45359, 80e2593, aedd693, a47bb12; PR #23 93db4da) y verificadas con PH-01 a PH-29 (198/198 pruebas pasan en npm test); pendientes verificaciones manuales V-68 a V-82 en T-69. |
-| HU-007 | Terminada | T-58, T-59, T-60 y T-61 implementadas y verificadas (166/166 pruebas pasan en npm test); pendientes verificaciones manuales V-83 a V-91 en T-69. |
-| HU-009 | Terminada | T-62 a T-68 implementadas en `feature/HU-009` (commits 3d97bc4 y be9fb11) y verificadas (198/198 pruebas pasan en npm test, incluidas PJ-01 a PJ-29); pendientes verificaciones manuales V-92 a V-107 en T-69. |
-| HU-006 (CA-009 y CA-010, cierre) | Pendiente | |
+| HU-008 | Terminada | T-52 a T-57 implementadas en `feature/HU-008` (commits 38af9a0, 2c45359, 80e2593, aedd693, a47bb12; PR #23 93db4da) y verificadas con PH-01 a PH-29 (198/198 pruebas pasan en npm test); V-68 a V-116 quedaron ejecutadas. |
+| HU-007 | Terminada | T-58, T-59, T-60 y T-61 implementadas y verificadas (166/166 pruebas pasan en npm test); V-68 a V-116 quedaron ejecutadas. |
+| HU-009 | Terminada | T-62 a T-68 implementadas en `feature/HU-009` (commits 3d97bc4 y be9fb11) y verificadas (198/198 pruebas pasan en npm test, incluidas PJ-01 a PJ-29); V-68 a V-116 quedaron ejecutadas |
+| HU-006 (CA-009 y CA-010, cierre) | Terminada | V-108 y V-109 aprobados el 03/12/2026 |
 
 ### 8.3. Pruebas automatizadas
 
 - Comando: `npm test`
-- Fecha, rama y commit: Pendiente.
-- Resultado (total / pasan / fallan / omitidas): Pendiente.
-- Ejecutó: Pendiente.
-- Pruebas que no se ejecutaron o fallan: Pendiente.
+- Fecha, rama y commit: 03/12/2026, feature/SPRINT-003, cf549b2
+- Resultado (total / pasan / fallan / omitidas): 198 / 198 / 0 / 0
+- Ejecutó: Leonardo Emilio García Balderas
+- Pruebas que no se ejecutaron o fallan: Ninguna
 
 ### 8.4. Verificación previa (T-44 y T-45)
 
@@ -171,23 +171,23 @@ El Sprint 3 se da por cerrado cuando HU-008, HU-007 y HU-009 están **Terminadas
 
 | Paso | Resultado | Ejecutó | Fecha | Observación |
 |---|---|---|---|---|
-| V-64 a V-67 (migraciones) | Pendiente | | | |
-| V-68 a V-82 (HU-008) | Pendiente | | | |
-| V-83 a V-91 (HU-007) | Pendiente | | | |
-| V-92 a V-107 (HU-009) | Pendiente | | | |
-| V-108 a V-111 (perfiles y acceso) | Pendiente | | | |
-| V-112 a V-117 (interfaz) | Pendiente | | | |
+| V-64 a V-67 (migraciones) | Aprobado | Leonardo Emilio García Balderas | 02/12/2026 | Aplicadas 001 y 002 sobre copias y sobre data/library.sqlite conservando datos. |
+| V-68 a V-82 (HU-008) | Aprobado | Leonardo Emilio García Balderas | 02/12/2026 | Flujo completo verificado (incluye V-80 sin red y V-82 sin archivos en data/). La precisión del OCR varía según la foto y se corrige en el cuadro de revisión. |
+| V-83 a V-91 (HU-007) | Aprobado | Leonardo Emilio García Balderas | 02/12/2026 | |
+| V-92 a V-107 (HU-009) | Aprobado | Leonardo Emilio García Balderas | 02/12/2026 | |
+| V-108 a V-111 (perfiles y acceso) | Aprobado | Leonardo Emilio García Balderas | 02/12/2026 | |
+| V-112 a V-117 (interfaz) | Aprobado | Leonardo Emilio García Balderas | 02/12/2026 | V-117 sin ejecutar porque Nginx no está configurado en el entorno local. |
 
 ### 8.6. Definition of Done (SPEC-000 §7)
 
 | Apartado | Cumple | Observación |
 |---|---|---|
-| §7.1 Código | Pendiente | |
-| §7.2 Calidad | Pendiente | |
-| §7.3 Seguridad | Pendiente | |
-| §7.4 Base de datos | Pendiente | |
-| §7.5 Interfaz | Pendiente | |
-| §7.6 Documentación y Git | Pendiente | |
+| §7.1 Código | Sí | |
+| §7.2 Calidad | Sí | |
+| §7.3 Seguridad | Sí | npm audit --omit=dev |
+| §7.4 Base de datos | Sí | |
+| §7.5 Interfaz | Sí | |
+| §7.6 Documentación y Git | Sí | |
 
 ### 8.7. Excepción declarada
 
