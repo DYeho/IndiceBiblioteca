@@ -2,9 +2,9 @@
 
 **Proyecto:** Índice Biblioteca  
 **Tipo:** Especificación fundacional  
-**Versión:** 2.1  
-**Estado:** Aprobado  
-**Fecha:** 06/11/2026  
+**Versión:** 2.4  
+**Estado:** aprobado  
+**Fecha:** 02/12/2026  
 
 ## 1. Propósito
 
@@ -69,7 +69,7 @@ Provienen del Product Goal y del Product Backlog y condicionan el diseño técni
 
 - El estante es una **etiqueta** asignada al libro, no una entidad con gestión propia.
 - La cantidad de ejemplares es un **valor que la Administración ajusta manualmente**. No hay préstamos ni devoluciones.
-- Las capacidades *Posteriores* del backlog (digitalización y filtrado con IA) no forman parte del MVP.
+- Las capacidades *Posteriores* del backlog (digitalización por fotografía y filtrado por categoría) no forman parte del MVP.
 - Las decisiones de producto transversales confirmadas se registran en la sección 10.
 
 ## 3. Estructura inicial del proyecto
@@ -153,7 +153,11 @@ indice-biblioteca/
 │   └── books/
 │
 ├── docs/
-│   └── specifications/
+│   ├── SPECT/
+│   ├── product/
+│   ├── user-history/
+│   └── sprint/
+
 │
 ├── data/
 │   └── .gitkeep
@@ -167,7 +171,7 @@ indice-biblioteca/
 
 **Nota sobre archivos de la raíz:** `.env` existe solo en cada entorno y **no se versiona** (debe figurar en `.gitignore`). Lo que se versiona es `.env.example`, con los nombres de las variables y sin valores sensibles. De igual forma, `data/` se versiona únicamente por su `.gitkeep`; los archivos de base de datos y de sesiones nunca.
 
-**Nota sobre archivos adicionales:** otras utilidades del backend (por ejemplo, la normalización de texto de §10) se ubican en `src/utils/` sin modificar la estructura. Cualquier otro directorio nuevo exige actualizar esta especificación.
+**Nota sobre archivos adicionales:** otras utilidades del backend (por ejemplo, la normalización de texto de §10) se ubican en `src/utils/` sin modificar la estructura. Cualquier otro directorio nuevo exige actualizar esta especificación. Dentro de los directorios existentes se pueden añadir archivos nuevos (por ejemplo, middlewares compartidos o módulos compartidos del frontend) sin actualizarla.
 
 ### 3.1. Responsabilidades de los directorios
 
@@ -188,7 +192,9 @@ indice-biblioteca/
 | `src/utils/` | Utilidades compartidas del backend. |
 | `scripts/` | Scripts de línea de comandos para operación técnica (inicializar la base de datos, crear cuentas de Administración). No se exponen por HTTP. |
 | `tests/` | Pruebas automatizadas, organizadas por módulo. |
-| `docs/specifications/` | Especificaciones del proyecto. |
+| `docs/SPECT/` | Especificaciones y historias de usuario del proyecto. |
+| `docs/product/` | Product Backlog (`ProductBacklog.md`). |
+| `docs/sprint/` | Backlog de cada sprint (`SPRINT-NNN-backlog.md`). |
 | `data/` | Almacenamiento privado de las bases de datos. No es público. |
 
 ### 3.2. Organización interna del backend
@@ -232,15 +238,14 @@ El flujo de dependencia es unidireccional: routes → controller → service →
 | npm | Gestión de dependencias. |
 | VSCode | Entorno de desarrollo. |
 
-**Tecnologías anticipadas para capacidades Posteriores (no forman parte del MVP):**
+**Tecnologías de la capacidad 8 (Sprint 3):**
 
 | Tecnología | Uso |
 |---|---|
-| Motor OCR de código abierto (por definir) | Extracción de texto de imágenes y PDF escaneados, en el servidor (HU-008). |
-| Librería de recepción de archivos (por definir) | Carga de archivos subidos desde el navegador (HU-008). |
-| Servicio de IA externo (proveedor por definir) | Selección de libros a partir de una descripción en lenguaje natural (HU-009). |
+| `tesseract.js` y `@tesseract.js-data/spa` | OCR de código abierto en el servidor sobre fotografías del índice o la portada de un libro, con datos locales en español (HU-008, D-39). |
+| `multer` (2.1.0 o superior) | Carga en memoria de las fotografías desde el navegador (HU-008, D-38). |
 
-No se instalan ni configuran hasta que sus capacidades se especifiquen.
+No se usan servicios externos de OCR. Los datos de idioma del OCR residen en el servidor y no se descargan en tiempo de ejecución. La capacidad 9 no añade tecnologías.
 
 ### 4.2. Tecnologías de seguridad
 
@@ -284,13 +289,12 @@ Reglas de seguridad:
 - Los errores se gestionan de forma centralizada mediante `error.middleware.js`, con el formato de §4.7.
 - El backend no expone archivos internos ni información sensible.
 
-**Reglas anticipadas para capacidades Posteriores (HU-008 y HU-009; no aplican al MVP):**
+**Reglas para la capacidad 8 (Sprint 3):**
 
-- Los archivos subidos para su procesamiento (por ejemplo, para digitalización) se validan por tipo y tamaño en el backend, se procesan y no se conservan: solo se almacena el texto resultante.
-- Las rutas que reciben archivos están sujetas a limitación de solicitudes y exigen autenticación.
-- Las llamadas a servicios externos de IA se hacen solo desde el backend. La clave de acceso se guarda en una variable de entorno y nunca se expone al frontend ni se versiona.
-- A los servicios externos de IA solo se envían los datos estrictamente necesarios del catálogo y de la consulta, nunca datos de cuentas de Administración, sesiones o información personal.
-- Las rutas que consultan servicios externos de IA tienen una limitación de solicitudes más estricta que el resto.
+- Las fotos subidas para su procesamiento se validan por tipo y tamaño en el backend, se procesan y no se conservan: solo se almacena el texto resultante.
+- Las rutas que reciben fotos exigen autenticación, mantienen la verificación de `Origin` y tienen limitación de solicitudes propia. `POST /api/books/:id/ocr` exige `multipart/form-data` con `Origin` verificado, y `PUT /api/books/:id/scanned-text/:section` admite JSON de hasta 128 kB (SPEC-003 D-40).
+- No se usan servicios externos de OCR: el procesamiento ocurre en el servidor y ningún dato del catálogo ni de las fotografías sale de él.
+- Las rutas de OCR consumen procesador y tienen una limitación de solicitudes más estricta que el resto.
 
 ### 4.5. Restricciones de la base de datos
 
@@ -310,7 +314,7 @@ Reglas de seguridad:
 - `data/` permanece fuera del acceso público.
 - Deben contemplarse procedimientos de respaldo y recuperación de SQLite.
 - Detrás de Nginx, Express debe confiar en el proxy (ver `TRUST_PROXY` en §4.9).
-- *Anticipado para capacidades Posteriores:* el límite de tamaño de carga de archivos de Nginx debe ser coherente con el definido en el backend, y el servidor debe tener salida a Internet hacia el servicio de IA externo.
+- *Anticipado para capacidades Posteriores:* el límite de tamaño de carga de archivos de Nginx debe ser coherente con el definido en el backend.
 
 ### 4.7. Formato de respuestas de la API
 
@@ -348,10 +352,11 @@ Todas las respuestas de `/api` son JSON con una de estas estructuras.
 | 201 | Recurso creado. | — |
 | 204 | Eliminación exitosa, sin cuerpo. | — |
 | 400 | Datos inválidos o malformados. | `VALIDATION_ERROR` |
-| 401 | Sin sesión válida. | `UNAUTHENTICATED` |
+| 401 | Sin sesión válida, o credenciales incorrectas en el inicio de sesión. | `UNAUTHENTICATED` o `INVALID_CREDENTIALS` |
 | 403 | Sesión válida pero sin permiso, o verificación de origen fallida. | `FORBIDDEN` |
 | 404 | Recurso no encontrado. | `NOT_FOUND` |
 | 409 | Conflicto (por ejemplo, libro duplicado). | `CONFLICT` |
+| 422 | La extracción OCR no obtuvo texto legible. | `OCR_NO_TEXT` |
 | 429 | Demasiadas solicitudes. | `RATE_LIMITED` |
 | 500 | Error interno. | `INTERNAL_ERROR` |
 
@@ -372,7 +377,7 @@ Reglas:
 | Cierre de sesión | Destruye la sesión en el servidor y borra la cookie. |
 | Almacén | `connect-sqlite3` en `data/sessions.sqlite`. |
 | `trust proxy` | Activado en producción (detrás de Nginx), controlado por `TRUST_PROXY`. |
-| Protección CSRF | `SameSite=Lax` más verificación del encabezado `Origin` (o `Referer` si falta) en `POST`, `PUT`, `PATCH` y `DELETE`, contra el origen permitido (`ALLOWED_ORIGIN`). Los métodos que modifican exigen `Content-Type: application/json`. |
+| Protección CSRF | `SameSite=Lax` más verificación del encabezado `Origin` (o `Referer` si falta) en `POST`, `PUT`, `PATCH` y `DELETE`, contra el origen permitido (`ALLOWED_ORIGIN`). Los métodos que modifican exigen `Content-Type: application/json`. Excepción: POST /api/books/:id/ocr exige multipart/form-data (SPEC-003 D-38 y D-40).|
 | Límite del login | 5 intentos fallidos por IP cada 15 minutos. Respuesta 429 con `RATE_LIMITED`. |
 | Límite general de `/api` | 100 solicitudes por IP por minuto. |
 
@@ -380,7 +385,7 @@ Los valores numéricos son iniciales y pueden ajustarse en la especificación de
 
 ### 4.9. Variables de entorno
 
-`src/config/env.js` lee y valida las variables al arrancar. Si falta una obligatoria, la aplicación no inicia y lo indica con un mensaje claro. `.env.example` lista los nombres sin valores sensibles.
+`src/config/env.js` lee las variables con `process.loadEnvFile()` (nativo de Node.js, sin `dotenv`) y las valida al arrancar. Si falta una obligatoria, la aplicación no inicia y lo indica con un mensaje claro. `.env.example` lista los nombres sin valores sensibles.
 
 | Variable | Obligatoria | Descripción |
 |---|:---:|---|
@@ -393,7 +398,7 @@ Los valores numéricos son iniciales y pueden ajustarse en la especificación de
 | `TRUST_PROXY` | No | `1` cuando hay un proxy inverso delante. Por defecto `0`. |
 | `ALLOWED_ORIGIN` | Sí | Origen permitido para la verificación CSRF (por ejemplo, `https://biblioteca.ejemplo.edu`). |
 
-Las variables de las capacidades Posteriores (clave del servicio de IA, límites de carga) se definirán en sus propias especificaciones.
+Las variables de las capacidades Posteriores (por ejemplo, límites de carga de fotografías) se definirán en sus propias especificaciones.
 
 ### 4.10. Estrategia de pruebas
 
@@ -406,15 +411,16 @@ Las variables de las capacidades Posteriores (clave del servicio de IA, límites
 ### 4.11. Operación de la base de datos
 
 - Al abrir cada conexión se ejecutan `PRAGMA foreign_keys = ON` y `PRAGMA journal_mode = WAL`.
-- `scripts/init-db.js` crea el archivo de base de datos si no existe y aplica `schema.sql`. Debe poder ejecutarse más de una vez sin dañar datos existentes.
-- Las migraciones son archivos SQL numerados en `src/database/migrations/` (por ejemplo, `001-nombre.sql`), aplicados en orden. Las migraciones aplicadas se registran en una tabla `schema_migrations`.
+- `scripts/init-db.js` crea el archivo de base de datos si no existe, aplica `schema.sql` y registra todas las migraciones existentes como aplicadas en `schema_migrations`. Ante una base existente no la modifica e indica usar `npm run db:migrate`.
+- Al iniciar, `server.js` comprueba si hay migraciones pendientes; si existen, la aplicación no inicia e indica ejecutar `npm run db:migrate` (D-31).
+- Las migraciones son archivos SQL numerados en `src/database/migrations/` (por ejemplo, `001-nombre.sql`). `scripts/migrate.js` (`npm run db:migrate`) aplica en orden las pendientes, cada una dentro de una transacción, y registra su nombre en `schema_migrations`. Una migración registrada no se vuelve a aplicar. Si una falla, no se registra y el proceso se detiene.
 - Toda migración se refleja también en `schema.sql`, que representa el esquema vigente completo.
 - `scripts/create-admin.js` crea una cuenta de Administración pidiendo usuario y contraseña por línea de comandos, y guarda solo el hash (bcryptjs). La contraseña no se imprime ni se registra.
 - El respaldo consiste en copiar el archivo de base de datos con la aplicación detenida o mediante el mecanismo de respaldo de SQLite. El procedimiento operativo queda fuera de alcance (§8.3).
 
 ### 4.12. Node.js y scripts npm
 
-- `package.json` declara `"type": "module"` y el campo `engines` con la versión LTS de Node.js vigente al iniciar el desarrollo (el número exacto se fija en el incremento de andamiaje).
+- `package.json` declara `"type": "module"` y el campo `engines` con la versión LTS de Node.js vigente al iniciar el desarrollo (Node.js v22.15.1; `engines`: `>=22.15.1`).
 - Scripts npm obligatorios:
 
 | Script | Función |
@@ -423,6 +429,7 @@ Las variables de las capacidades Posteriores (clave del servicio de IA, límites
 | `npm run dev` | Inicia el servidor en modo desarrollo con reinicio automático (`node --watch`). |
 | `npm test` | Ejecuta todas las pruebas con `node --test`. |
 | `npm run db:init` | Ejecuta `scripts/init-db.js`. |
+| `npm run db:migrate` | Ejecuta `scripts/migrate.js` (aplica migraciones pendientes). |
 | `npm run admin:create` | Ejecuta `scripts/create-admin.js`. |
 
 ## 5. Convenciones de nombres
@@ -471,8 +478,8 @@ Se usan `import` y `export` de ES Modules en todo el proyecto. No se usa CommonJ
 
 - Especificaciones técnicas: `SPEC-NNN-nombre.md`, con identificador único y propósito claro. Secuencia: `SPEC-000-foundation.md`, `SPEC-001-[nombre].md`, `SPEC-002-[nombre].md`.
 - Historias de usuario: `HU-NNN-nombre.md`. La numeración sigue la del Product Backlog (por ejemplo, `HU-001-inicio-de-sesion.md` corresponde a la capacidad 1).
-- Los nombres de archivo van en minúsculas, con guiones y sin tildes.
-- Ambos tipos de documento se guardan en `docs/specifications/`.
+- Los nombres de archivo van con guiones y sin tildes. Se conservan los nombres ya existentes (por ejemplo, `SPECT-001-Acceso-Registro-Busqueda.md` y `HU-001-InicioSesion.md`).
+- Las especificaciones se guardan en `docs/SPECT/` (archivos `SPECT-NNN-Nombre.md`) y las historias de usuario en `docs/user-history/`. En el texto de los documentos se citan como SPEC-NNN y HU-NNN. El Product Backlog va en `docs/product/` y el backlog de cada sprint (`SPRINT-NNN-backlog.md`) en `docs/sprint/`.
 - Cada especificación técnica (SPEC) indica versión, estado y fecha.
 
 ## 6. Convenciones de Git
@@ -490,7 +497,7 @@ Se usan `import` y `export` de ES Modules en todo el proyecto. No se usa CommonJ
 
 ### 6.2. Nomenclatura de ramas
 
-Formato `tipo/descripcion-breve`, en minúsculas y con guiones. Ejemplos: `feature/book-registration`, `feature/admin-authentication`, `fix/book-search`, `docs/foundation-spec`, `refactor/database-access`.
+Formato `tipo/categoria-numeracion`, en mayusculas y con guiones. Ejemplos: `feature/HU-002`, `feature/SPRINT-001`.
 
 ### 6.3. Commits
 
@@ -574,7 +581,7 @@ Aplica a incrementos que modifican páginas HTML, CSS o JavaScript del frontend.
 
 ### 7.7. Criterio de cierre de esta especificación
 
-Se considera cumplida cuando: (a) el archivo existe en `docs/specifications/SPEC-000-foundation.md`, (b) fue revisado y aprobado por el equipo, y (c) fue registrado con un commit `docs:` en la rama correspondiente.
+Se considera cumplida cuando: (a) el archivo existe en `docs/SPECT/SPEC-000-foundation.md`, (b) fue revisado y aprobado por el equipo, y (c) fue registrado con un commit `docs:` en la rama correspondiente.
 
 ## 8. Fuera de alcance
 
@@ -590,10 +597,10 @@ Los siguientes elementos no forman parte de esta especificación y no deben impl
 - Implementación del inicio de sesión.
 - Creación o gestión de cuentas desde la interfaz.
 - Cambio de contraseña y desactivación de cuentas (fuera del MVP).
-- Digitalización de libros mediante escaneo y extracción de texto (capacidad Posterior #8).
-- Filtrado de libros mediante inteligencia artificial (capacidad Posterior #9).
+- Digitalización del índice o la portada mediante fotografía y extracción de texto (capacidad Posterior #8).
+- Filtrado de libros por categoría (capacidad Posterior #9).
 
-Las reglas de las secciones 4.1 y 4.4 sobre OCR, carga de archivos e IA son **anticipadas**: documentan restricciones para cuando esas capacidades se especifiquen y no obligan a implementar nada en el MVP.
+Las reglas de las secciones 4.1 y 4.4 sobre OCR y carga de archivos dejaron de ser anticipadas: están vigentes desde el Sprint 3 (SPEC-003).
 
 ### 8.2. Tecnologías
 
@@ -668,7 +675,7 @@ Todas las páginas (`index.html`, `login.html`, `admin/index.html`) comparten es
 - Enlace «Saltar al contenido» como primer elemento de `<body>`.
 - Regiones semánticas: `<header>`, `<main id="contenido">` y `<footer>`.
 - Un único `<script type="module">` con `src` al módulo de entrada del área (`public/js/public/main.js` o `public/js/admin/main.js`; en `login.html`, `public/js/admin/auth.js`).
-- - Las rutas de recursos y los enlaces entre páginas son **relativas** (`./css/base.css` en `public/`; `../css/base.css` en `public/admin/`), de modo que las páginas funcionen tanto con Express como con un servidor estático abierto desde la raíz del proyecto durante el desarrollo.
+- Las rutas de recursos y los enlaces entre páginas son **relativas** (`./css/base.css` en `public/`; `../css/base.css` en `public/admin/`), de modo que las páginas funcionen tanto con Express como con un servidor estático abierto desde la raíz del proyecto durante el desarrollo.
 
 ### 9.5. Módulos JavaScript compartidos
 
@@ -687,13 +694,13 @@ Decisiones confirmadas que cada SPEC funcional debe respetar y detallar.
 | # | Tema | Decisión |
 |---|---|---|
 | 1 | Duplicados | No se permiten. Un duplicado es el mismo título y autor, comparados sin distinguir mayúsculas, acentos ni espacios sobrantes. Se aplica en el servicio y con una restricción `UNIQUE` en la base de datos. Respuesta: 409 `CONFLICT`. |
-| 2 | Listado | No existe listado completo del catálogo. Se llega a los libros solo mediante búsqueda (Estudiantes y Administración). |
-| 3 | Detalle del libro | Es un panel dentro de `index.html` (y el mismo patrón en `admin/index.html`), no una página propia. Muestra el estante asignado, si lo tiene. |
+| 2 | Listado | No existe listado completo del catálogo. Se llega a los libros mediante búsqueda (Estudiantes y Administración). Excepciones: la Administración, con sesión válida, dispone de las listas de asignación de estante; y Estudiantes y Administración pueden elegir una categoría y ver sus libros mediante el filtro por categoría (SPEC-003 D-33). |
+| 3 | Detalle del libro | Es un panel dentro de `index.html` (y el mismo patrón en `admin/index.html`), no una página propia. Muestra título, autor, descripción, categorías, estante, cantidad y, si existen, el texto del índice y el de la portada (SPEC-003). |
 | 4 | Estante | Etiqueta de texto libre asignada al libro. No es una entidad ni se gestiona por separado. |
 | 5 | Búsqueda | Coincidencia parcial, sin distinguir mayúsculas ni acentos, sobre título y autor. Se implementa con columnas normalizadas (`title_normalized`, `author_normalized`), no con FTS5. |
 | 6 | Normalización de texto | Recortar espacios, colapsar espacios internos, pasar a minúsculas y eliminar marcas diacríticas (descomposición Unicode NFD). Una única función en `src/utils/` la implementa y la usan tanto la búsqueda como la detección de duplicados. |
 | 7 | Eliminación | Borrado físico, con confirmación previa en la interfaz. Es la única vía para retirar un título agotado. |
-| 8 | Cuentas | Contraseña de 8 a 72 caracteres (72 es el límite de bcrypt). Cambio de contraseña y desactivación de cuentas quedan fuera del MVP. |
+| 8 | Cuentas | Contraseña de 8 a 72 caracteres y no más de 72 bytes en UTF-8 (72 bytes es el límite de bcrypt). Cambio de contraseña y desactivación de cuentas quedan fuera del MVP. |
 
 **Límites de campos:**
 
@@ -701,8 +708,13 @@ Decisiones confirmadas que cada SPEC funcional debe respetar y detallar.
 |---|---|
 | Título | Obligatorio, máximo 200 caracteres. |
 | Autor | Obligatorio, máximo 150 caracteres. |
+| Descripción | Opcional, máximo 2000 caracteres. |
 | Estante | Opcional, máximo 30 caracteres. |
 | Cantidad | Entero de 0 a 999 (`MAX_BOOK_QUANTITY = 999`). Mínimo **1 al registrar**; **0 solo al editar** (el libro se muestra como «agotado»). |
+| Nombre de categoría | Obligatorio, de 1 a 50 caracteres tras recortar. |
+| Categorías por libro | De 0 a 10 por libro. |
+| Texto digitalizado (índice y portada) | Opcional, de 1 a 20000 caracteres tras recortar. |
+| Fotografías por digitalización | De 1 a 5 archivos (JPEG, PNG o WebP), hasta 5 MB cada uno. |
 
 Estos límites se validan en el backend y se reflejan en la base de datos cuando corresponda.
 
@@ -721,6 +733,8 @@ Estos límites se validan en el backend y se reflejan en la base de datos cuando
 | **Capacidad** | Elemento del Product Backlog (numeradas del 1 al 9). |
 | **HU** | Historia de usuario, derivada de una capacidad. |
 | **SPEC** | Especificación técnica de un incremento. |
+| **Categoría** | Nombre de una lista gestionada por la Administración con el que se agrupan libros; un libro puede tener varias. |
+| **Texto digitalizado** | Texto extraído por OCR del índice o de la portada de un libro y revisado por la Administración. |
 
 ## 12. Proceso de especificación
 
@@ -755,7 +769,3 @@ Toda `SPEC-NNN` (N ≥ 1) contiene, en este orden:
 11. **Definition of Done aplicable** (qué apartados de la sección 7 aplican).
 
 Una SPEC solo puede contradecir a SPEC-000 declarándolo de forma explícita y proponiendo su actualización.
-
----
-
-**Fin de SPEC-000-foundation.md (v2.1)**
