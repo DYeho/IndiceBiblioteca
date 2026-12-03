@@ -33,7 +33,7 @@ El orden de construcción es HU-008, HU-007 y HU-009 (SPEC-003 D-29).
 |---|---|---|---|
 | HU-008 | Digitalizar índice y portada | En curso | Primera historia del sprint. Depende del resultado del prototipo del OCR (T-45). |
 | HU-007 | Visualizar información | Terminada | Panel de información para ambos perfiles, con categorías y texto digitalizado. |
-| HU-009 | Filtrar lista de libros por categoría | Pendiente | Gestión de categorías, asignación a libros y filtro para ambos perfiles. |
+| HU-009 | Filtrar lista de libros por categoría | Terminada | Gestión de categorías, asignación a libros y filtro para ambos perfiles. |
 | HU-006 | Búsqueda de libros por nombre o autor | Terminada (Sprint 1) | CA-009 y CA-010 se verifican completos al final de este sprint, cuando existen «Ver información», «Digitalizar» y «Categorías» (D-47). |
 
 **Fuera del sprint:** asignar categorías al registrar o editar un libro, combinar el filtro con la búsqueda o con varias categorías, subcategorías, búsqueda dentro del texto digitalizado, PDF y otros idiomas en el OCR, conservar las fotografías, página propia de detalle y enlaces directos, y control de concurrencia entre cuentas.
@@ -67,13 +67,13 @@ El orden de construcción es HU-008, HU-007 y HU-009 (SPEC-003 D-29).
 | T-60 | Interfaz: panel `<dialog>` en `index.html` y `admin/index.html`, `shared/book-detail.js`, y botón «Ver información» en la tarjeta de ambas áreas (`public/books.js` y `admin/books.js`), con estados y manejo del foco (SPEC-003 §7.1 y §7.2). | HU-007, HU-006 | T-56, T-59 | `feature/HU-007` | Completado |
 | T-61 | Pruebas de información (`tests/books/details.test.js`, PI-01 a PI-13), ejecutadas con `npm test`. | HU-007 | T-59 | `feature/HU-007` | Completado |
 | **Bloque E. HU-009** | | | | | |
-| T-62 | `categories.repository` y `categories.service`: listar, crear, renombrar y eliminar (validación, normalización, duplicados con conversión de `UNIQUE` a 409 y validación del identificador). | HU-009 | T-51 | `feature/HU-009` | Pendiente |
-| T-63 | `books.repository` y `books.service`: asignación de categorías (reemplazo en una transacción, repetidos, existencia, máximo de 10, sin tocar `updated_at`) y listado de libros por categoría (SPEC-003 §6.8, §6.9 y D-36). | HU-009 | T-58, T-62 | `feature/HU-009` | Pendiente |
-| T-64 | Controladores y rutas: `GET`, `POST`, `PUT` y `DELETE` de `/api/categories` (las de lectura públicas), `GET /api/categories/:id/books` y `PUT /api/books/:id/categories` con `requireAdmin` donde corresponda. Monta `/api/categories` en `app.js`. | HU-009 | T-63 | `feature/HU-009` | Pendiente |
-| T-65 | Interfaz del filtro: `shared/category-filter.js`, formulario aparte en `index.html` y en «Buscar libros», `public/main.js`, y repetición de la última acción de listado en `admin/books.js` (SPEC-003 §7.3 y D-44). | HU-009, HU-006 | T-60, T-64 | `feature/HU-009` | Pendiente |
-| T-66 | Interfaz de gestión: botón «Gestionar categorías» y sección con crear, renombrar y eliminar con diálogo de confirmación (`admin/categories.js`). Pasa `admin/index.html` a seis secciones. | HU-009 | T-56, T-64 | `feature/HU-009` | Pendiente |
-| T-67 | Interfaz: botón «Categorías» en la tarjeta del administrador y sección «Categorías del libro» (`admin/book-categories.js`). Pasa `admin/index.html` a siete secciones. | HU-009 | T-60, T-66 | `feature/HU-009` | Pendiente |
-| T-68 | Pruebas de categorías (`tests/books/categories.test.js`, PJ-01 a PJ-29), ejecutadas con `npm test`. | HU-009 | T-64 | `feature/HU-009` | Pendiente |
+| T-62 | `categories.repository` y `categories.service`: listar, crear, renombrar y eliminar (validación, normalización, duplicados con conversión de `UNIQUE` a 409 y validación del identificador). | HU-009 | T-51 | `feature/HU-009` | Completado |
+| T-63 | `books.repository` y `books.service`: asignación de categorías (reemplazo en una transacción, repetidos, existencia, máximo de 10, sin tocar `updated_at`) y listado de libros por categoría (SPEC-003 §6.8, §6.9 y D-36). Nota: la asignación quedó en `categories.repository` y `categories.service` (`PUT /api/books/:id/categories` la atiende el módulo de categorías); el listado por categoría está en `books.repository`. | HU-009 | T-58, T-62 | `feature/HU-009` | Completado |
+| T-64 | Controladores y rutas: `GET`, `POST`, `PUT` y `DELETE` de `/api/categories` (las de lectura públicas), `GET /api/categories/:id/books` y `PUT /api/books/:id/categories` con `requireAdmin` donde corresponda. Monta `/api/categories` en `app.js`. | HU-009 | T-63 | `feature/HU-009` | Completado |
+| T-65 | Interfaz del filtro: `shared/category-filter.js`, formulario aparte en `index.html` y en «Buscar libros», `public/main.js`, y repetición de la última acción de listado en `admin/books.js` (SPEC-003 §7.3 y D-44). Nota: la repetición de la última acción de listado quedó en `admin/main.js`; `admin/books.js` expone `renderBooks` y `repeatLastSearch`. | HU-009, HU-006 | T-60, T-64 | `feature/HU-009` | Completado |
+| T-66 | Interfaz de gestión: botón «Gestionar categorías» y sección con crear, renombrar y eliminar con diálogo de confirmación (`admin/categories.js`). Pasa `admin/index.html` a seis secciones. | HU-009 | T-56, T-64 | `feature/HU-009` | Completado |
+| T-67 | Interfaz: botón «Categorías» en la tarjeta del administrador y sección «Categorías del libro» (`admin/book-categories.js`). Pasa `admin/index.html` a siete secciones. | HU-009 | T-60, T-66 | `feature/HU-009` | Completado |
+| T-68 | Pruebas de categorías (`tests/books/categories.test.js`, PJ-01 a PJ-29), ejecutadas con `npm test`. | HU-009 | T-64 | `feature/HU-009` | Completado |
 | **Bloque F. Cierre** | | | | | |
 | T-69 | Verificación manual del plan de SPEC-003 §10 (V-68 a V-117), con resultados registrados. V-64 a V-67 se registraron en T-51. Incluye V-108 y V-109, que cierran HU-006 CA-009 y CA-010. | Todas | T-57, T-61, T-65, T-67, T-68 | `develop` | Pendiente |
 | T-70 | Aplicar las actualizaciones documentales de SPEC-003 Anexo B: SPEC-000 (B.1) y SPEC-001 y SPEC-002 (B.2). Registrar la fecha de cada una en §8.8. | Todas | Aprobación de SPEC-003 | `docs/spec-003` | Pendiente |
@@ -134,7 +134,7 @@ El Sprint 3 se da por cerrado cuando HU-008, HU-007 y HU-009 están **Terminadas
 |---|---|---|
 | HU-008 | Pendiente | |
 | HU-007 | Terminada | T-58, T-59, T-60 y T-61 implementadas y verificadas (166/166 pruebas pasan en npm test); pendientes verificaciones manuales V-83 a V-91 en T-69. |
-| HU-009 | Pendiente | |
+| HU-009 | Terminada | T-62 a T-68 implementadas en `feature/HU-009` (commits 3d97bc4 y be9fb11) y verificadas (198/198 pruebas pasan en npm test, incluidas PJ-01 a PJ-29); pendientes verificaciones manuales V-92 a V-107 en T-69. |
 | HU-006 (CA-009 y CA-010, cierre) | Pendiente | |
 
 ### 8.3. Pruebas automatizadas

@@ -106,6 +106,14 @@ export function createBooksRepository(database, { now = () => new Date().toISOSt
            index_text AS indexText, cover_text AS coverText
     FROM books WHERE id = ?
   `);
+  // HU-009 (SPEC-003 §6.8, RN-C11): books of one category, in the same format and order as the search.
+  // The primary key of book_categories guarantees each book appears once.
+  const listByCategoryStatement = database.prepare(`
+    SELECT b.id, b.title, b.author, b.quantity, b.shelf_label AS shelfLabel
+    FROM book_categories bc JOIN books b ON b.id = bc.book_id
+    WHERE bc.category_id = ?
+    ORDER BY b.title_normalized, b.author_normalized, b.id
+  `);
   const getBookCategoriesStatement = database.prepare(`
     SELECT c.id, c.name
     FROM book_categories bc JOIN categories c ON c.id = bc.category_id
@@ -178,6 +186,10 @@ export function createBooksRepository(database, { now = () => new Date().toISOSt
     /** @param {string} normalizedText texto ya normalizado y no vacío */
     search(normalizedText) {
       return searchStatement.all({ text: normalizedText });
+    },
+    /** HU-009: libros de una categoría (id, title, author, quantity, shelfLabel). */
+    listByCategory(categoryId) {
+      return listByCategoryStatement.all(categoryId);
     },
   };
 }
