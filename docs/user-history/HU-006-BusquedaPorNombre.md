@@ -67,23 +67,24 @@ RN-006: Los resultados se ordenan alfabéticamente por título, sin distinguir m
 RN-007: "Ver información" está disponible para todos. "Editar" y "Eliminar" solo se muestran a la Administración con sesión válida, y el backend rechaza igualmente cualquier intento de editar o eliminar sin sesión (ver HU-004 y HU-005).
 
 ## Dependencias
-* SPEC-000-foundation v2.0 (stack, estructura, seguridad y convenciones).
+* SPEC-000-foundation v2.3 (stack, estructura, seguridad y convenciones).
 * HU-002-Registrar Libro físico (deben existir libros registrados).
 * HU-001-Inicio de sesión (necesaria para la búsqueda del administrador y para mostrar "Editar" y "Eliminar").
 * HU-003-Organizar libros por estante (el estante asignado se muestra en los resultados).
 * HU-004-Editar Libros registrados y HU-005-Eliminar libro (sus acciones parten de estos resultados).
 * Historia de información del libro (capacidad 7): provee la opción "Ver información". Sin ella, los resultados se muestran sin esa opción.
 * Tabla `books` en SQLite. La especificación del modelo de datos debe definir cómo se logra la búsqueda sin distinguir tildes.
-* HU-009-Filtrar lista de libros con IA comparte esta página de búsqueda y es la alternativa cuando falla la IA.
+* HU-009-Filtrar lista de libros por categoría: es una función independiente de esta búsqueda. Comparte con ella la página de cada área y el formato de resultados.
+* HU-008-Digitalizar índice y portada y HU-009 añaden las opciones "Digitalizar" y "Categorías" a los resultados del administrador, junto a las de esta historia.
 
 ## Fuera de Alcance
 * Ver la información completa del libro (capacidad 7).
-* Filtros manuales, orden elegido por el usuario y paginación.
-* Búsqueda en lenguaje natural con IA (HU-009).
+* Orden elegido por el usuario y paginación.
+* Filtrar por categoría (HU-009): es una función independiente de esta búsqueda.
 * Búsqueda por descripción, estante u otros campos.
 * Búsqueda por palabras sueltas en cualquier orden, corrección de errores de escritura, sugerencias y autocompletado.
 * Mostrar el catálogo completo sin escribir un texto de búsqueda.
 * Historial o estadísticas de búsquedas.
 * Reservar o solicitar préstamo de un libro (el sistema no maneja préstamos).
 * Editar o eliminar libros (HU-004 y HU-005): esta historia solo provee el punto de entrada.
-* Búsqueda dentro de la sinopsis o el índice digitalizados (HU-008 los guarda, pero no forman parte de la búsqueda).
+* Búsqueda dentro del texto del índice o de la portada digitalizados (HU-008 los guarda, pero no forman parte de la búsqueda).

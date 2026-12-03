@@ -45,18 +45,44 @@
         </div>
         <p class="form-error" id="search-error" hidden></p>
       </form>
+      <form class="form-field category-filter" id="category-filter-form" aria-labelledby="category-filter-title" novalidate>
+        <h2 class="category-filter-title" id="category-filter-title">Filtrar por categoría</h2>
+        <label class="form-label" for="category-select">Categoría</label>
+        <div class="category-filter-row">
+          <select
+            class="form-input category-select"
+            id="category-select"
+            name="category"
+            aria-describedby="category-filter-status category-filter-error"
+            disabled
+          >
+            <option value="">Cargando…</option>
+          </select>
+          <button class="button button-secondary" id="category-submit" type="submit" disabled>Filtrar</button>
+        </div>
+        <p class="field-help" id="category-filter-status" role="status" aria-live="polite" hidden></p>
+        <p class="form-error" id="category-filter-error" hidden></p>
+      </form>
 
-      <div class="search-layout">
-        <section class="search-results stack" aria-label="Resultados de búsqueda">
-          <div id="search-summary" role="status" aria-live="polite"></div>
-          <div id="results-container"></div>
-        </section>
 
-        <aside class="detail-region" id="detail-region" aria-label="Detalle del libro" hidden></aside>
-      </div>
+      <section class="search-results stack" aria-label="Resultados de búsqueda">
+        <div id="search-summary" role="status" aria-live="polite"></div>
+        <div id="results-container" tabindex="-1"></div>
+      </section>
 
     </div>
   </main>
+
+  <dialog id="book-detail-dialog" class="detail-dialog" aria-labelledby="book-detail-title" tabindex="-1">
+    <h2 id="book-detail-title" class="detail-title">Información del libro</h2>
+    <div id="book-detail-body" class="detail-dialog-body" tabindex="0" aria-labelledby="book-detail-title">
+      <p id="book-detail-status" class="state" role="status" aria-live="polite"></p>
+      <div id="book-detail-content" class="detail-content" hidden></div>
+    </div>
+    <div class="detail-dialog-actions">
+      <button id="book-detail-close" type="button" class="button button-secondary">Cerrar</button>
+    </div>
+  </dialog>
 
   <footer class="site-footer">
     <div class="container">

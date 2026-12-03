@@ -47,15 +47,15 @@ Como administrador de biblioteca, quiero editar el título, autor, descripción 
 
 ## Reglas del Negocio
 RN-001: Solo la Administración con sesión válida puede editar libros (ver HU-001). La opción "Editar" solo se muestra a la Administración, pero el backend rechaza igualmente cualquier solicitud sin sesión válida.
-RN-002: Los datos editables son título, autor, descripción y cantidad. El estante no se modifica en esta historia; se cambia únicamente con la funcionalidad de organizar libros por estante (HU-003).
+RN-002: Los datos editables son título, autor, descripción y cantidad. El estante no se modifica en esta historia; se cambia únicamente con la funcionalidad de organizar libros por estante (HU-003). Las categorías se asignan únicamente con HU-009.
 RN-003: El título y el autor son obligatorios y deben tener contenido tras eliminar los espacios al inicio y al final. La descripción es opcional y se puede dejar vacía.
 RN-004: La cantidad se edita escribiendo el valor total nuevo, un número entero entre 0 y 999. No se suma ni se resta sobre la cantidad actual. Un libro con cantidad 0 sigue registrado y solo se retira del catálogo eliminándolo (capacidad 5).
 RN-005: No pueden existir dos libros con el mismo título y autor. La comparación no distingue mayúsculas, tildes ni espacios sobrantes al inicio, al final o repetidos dentro del texto. Al editar, el libro se compara únicamente contra los demás libros, no contra sí mismo.
 RN-006: Las validaciones se ejecutan en el backend. La base de datos impide además cantidades fuera del rango de 0 a 999. Si algún dato es inválido, no se guarda ningún cambio. Los límites son: título 200 caracteres, autor 150 y descripción 2000.
-RN-007: Editar un libro no modifica otros libros ni su estante. No se guarda historial de cambios.
+RN-007: Editar un libro no modifica otros libros ni su estante ni sus categorías. No se guarda historial de cambios.
 
 ## Dependencias
-* SPEC-000-foundation v2.0 (stack, estructura, seguridad y convenciones).
+* SPEC-000-foundation v2.3 (stack, estructura, seguridad y convenciones).
 * HU-001-Inicio de sesión (la edición exige una sesión de Administración válida).
 * HU-002-Registrar Libro físico (deben existir libros registrados). HU-002 ya incorpora la misma regla de duplicados (RN-008).
 * Historia de búsqueda de libros (capacidad 6): la edición se inicia desde sus resultados.
@@ -64,12 +64,12 @@ RN-007: Editar un libro no modifica otros libros ni su estante. No se guarda his
 * Tabla `books` en SQLite, cuyos campos definitivos se fijarán en la especificación del modelo de datos.
 
 ## Fuera de Alcance
-* Cambiar el estante del libro (HU-003).
+* Cambiar el estante del libro (HU-003) o sus categorías (HU-009).
 * Eliminar libros (capacidad 5).
 * Buscar libros (HU-006) y ver su información (capacidad 7).
 * Sumar o restar ejemplares sobre la cantidad actual.
 * Historial o auditoría de cambios (quién editó qué y cuándo).
 * Edición de varios libros a la vez.
-* Campos adicionales como ISBN, editorial, año, categoría o portada.
-* Digitalización de descripción, sinopsis o índice mediante escaneo (capacidad 8).
+* Campos adicionales como ISBN, editorial o año.
+* Digitalización del índice o la portada mediante fotografía (HU-008).
 * Cómo se muestra la marca "agotado" en los resultados de búsqueda (definido en HU-006) y en el detalle del libro (capacidad 7).

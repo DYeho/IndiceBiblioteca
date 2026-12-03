@@ -18,16 +18,29 @@ function isAdminArea() {
   return window.location.pathname.toLowerCase().startsWith('/admin');
 }
 
-export async function request(path, { method = 'GET', body } = {}) {
+/**
+ * `body` is sent as JSON, except a FormData: then the browser sets Content-Type with the form boundary
+ * (it must not be set here). `signal` (AbortSignal) lets the caller cancel the request; the rejection
+ * is an ApiError with code 'ABORTED'. With `withMeta: true` the result is `{ data, meta }`.
+ */
+export async function request(path, { method = 'GET', body, signal, withMeta = false } = {}) {
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+  const headers = { Accept: 'application/json' };
+  if (!isForm) headers['Content-Type'] = 'application/json';
+
   let response;
   try {
     response = await fetch(path, {
       method,
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers,
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+      signal,
     });
-  } catch {
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw new ApiError({ status: 0, code: 'ABORTED', message: 'La solicitud se canceló.' });
+    }
     throw new ApiError({
       status: 0,
       code: 'NETWORK_ERROR',
@@ -35,7 +48,7 @@ export async function request(path, { method = 'GET', body } = {}) {
     });
   }
 
-  if (response.status === 204) return null;
+  if (response.status === 204) return withMeta ? { data: null, meta: null } : null;
 
   let payload = null;
   try {
@@ -55,5 +68,6 @@ export async function request(path, { method = 'GET', body } = {}) {
     });
   }
 
+  if (withMeta) return { data: payload?.data ?? null, meta: payload?.meta ?? null };
   return payload?.data ?? null;
 }

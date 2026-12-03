@@ -13,16 +13,16 @@ function renderSummary(container, text) {
   container.replaceChildren(createElement('p', { className: 'results-summary', text }));
 }
 
-export function initPublicSearch() {
+// `onSearchStart` avisa al filtro por categoría (HU-009) de que la búsqueda toma la zona de resultados.
+export function initPublicSearch({ onSearchStart } = {}) {
   const form = document.getElementById('search-form');
   const input = document.getElementById('search-input');
   const errorBox = document.getElementById('search-error');
   const submitButton = document.getElementById('search-submit');
   const summaryContainer = document.getElementById('search-summary');
   const resultsContainer = document.getElementById('results-container');
-  const detailRegion = document.getElementById('detail-region');
 
-  const booksView = createPublicBooksView({ resultsContainer, detailRegion });
+  const booksView = createPublicBooksView({ resultsContainer });
 
   function showInputError(text) {
     errorBox.textContent = text;
@@ -52,10 +52,10 @@ export function initPublicSearch() {
     }
 
     showInputError('');
-    booksView.closeDetail();
     summaryContainer.replaceChildren();
     renderState(resultsContainer, 'Buscando libros...', 'loading');
     submitButton.disabled = true;
+    onSearchStart?.();
 
     try {
       const books = (await request(`/api/books?q=${encodeURIComponent(query)}`)) ?? [];
@@ -82,4 +82,7 @@ export function initPublicSearch() {
       submitButton.disabled = false;
     }
   });
+
+  // HU-009: el filtro por categoría dibuja sus resultados con las mismas tarjetas (SPEC-003 §7.3).
+  return { renderBooks: (books) => booksView.renderBooks(books) };
 }

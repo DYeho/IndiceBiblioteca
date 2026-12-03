@@ -18,6 +18,7 @@
         <button type="button" class="btn btn-secondary" data-section="buscar" aria-current="page">Buscar libros</button>
         <button type="button" class="btn btn-secondary" data-section="registrar">Registrar libro</button>
         <button type="button" class="btn btn-secondary" data-section="asignar">Asignar estantes</button>
+        <button type="button" class="btn btn-secondary" data-section="categorias">Gestionar categorías</button>
         <button type="button" class="btn btn-secondary" id="logout">Cerrar sesión</button>
       </nav>
     </div>
@@ -42,15 +43,29 @@
         </div>
         <p class="form-error" id="search-error" hidden></p>
       </form>
+      <form class="form-field category-filter" id="category-filter-form" aria-labelledby="category-filter-title" novalidate>
+        <h2 class="category-filter-title" id="category-filter-title">Filtrar por categoría</h2>
+        <label class="form-label" for="category-select">Categoría</label>
+        <div class="category-filter-row">
+          <select
+            class="form-input category-select"
+            id="category-select"
+            name="category"
+            aria-describedby="category-filter-status category-filter-error"
+            disabled
+          >
+            <option value="">Cargando…</option>
+          </select>
+          <button class="button button-secondary" id="category-submit" type="submit" disabled>Filtrar</button>
+        </div>
+        <p class="field-help" id="category-filter-status" role="status" aria-live="polite" hidden></p>
+        <p class="form-error" id="category-filter-error" hidden></p>
+      </form>
 
-      <div class="search-layout">
-        <section class="search-results stack" aria-label="Resultados de búsqueda">
-          <div id="search-summary" role="status" aria-live="polite"></div>
-          <div id="results-container"></div>
-        </section>
-
-        <aside class="detail-region" id="detail-region" aria-label="Detalle del libro" hidden></aside>
-      </div>
+      <section class="search-results stack" aria-label="Resultados de búsqueda">
+        <div id="search-summary" role="status" aria-live="polite"></div>
+        <div id="results-container" tabindex="-1"></div>
+      </section>
     </section>
     <section id="seccion-registrar" class="admin-section" aria-labelledby="titulo-registrar" hidden>
       <h2 id="titulo-registrar">Registrar libro</h2>
@@ -126,6 +141,83 @@
         </div>
       </form>
     </section>
+    <section id="seccion-digitalizar" class="admin-section stack" aria-labelledby="titulo-digitalizar" hidden>
+      <h2 id="titulo-digitalizar" tabindex="-1">Digitalizar libro</h2>
+      <div id="scan-messages" aria-live="polite" aria-atomic="true"></div>
+      <form id="scan-form" class="stack" novalidate>
+        <fieldset class="scan-fieldset" id="scan-section-field" aria-describedby="scan-section-error">
+          <legend>¿Qué desea digitalizar?</legend>
+          <label class="radio-option"><input type="radio" name="scan-section" value="index"> Índice</label>
+          <label class="radio-option"><input type="radio" name="scan-section" value="cover"> Portada</label>
+          <p id="scan-section-error" class="field-error" hidden></p>
+        </fieldset>
+        <div class="field">
+          <label for="scan-photos">Fotografías</label>
+          <input id="scan-photos" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="scan-photos-help scan-photos-error">
+          <p id="scan-photos-help" class="field-help">Hasta 5 fotografías de 5 MB cada una (JPEG, PNG o WebP). Se procesan en el orden de la lista.</p>
+          <p id="scan-photos-error" class="field-error" hidden></p>
+          <ul id="scan-photo-list" class="photo-list" aria-label="Fotografías seleccionadas"></ul>
+        </div>
+        <div class="form-actions">
+          <button id="scan-extract" type="submit" class="btn btn-primary">Extraer texto</button>
+          <button id="scan-cancel" type="button" class="btn btn-secondary">Cancelar</button>
+        </div>
+      </form>
+      <form id="scan-review" class="stack" novalidate hidden>
+        <div id="scan-truncated" hidden></div>
+        <div class="field">
+          <label for="scan-text">Texto extraído (revíselo y corríjalo antes de guardar)</label>
+          <textarea id="scan-text" class="review-textarea" maxlength="20000" rows="16" aria-describedby="scan-text-error"></textarea>
+          <p id="scan-text-error" class="field-error" hidden></p>
+        </div>
+        <div class="form-actions">
+          <button id="scan-save" type="submit" class="btn btn-primary">Guardar texto</button>
+          <button id="scan-review-cancel" type="button" class="btn btn-secondary">Cancelar</button>
+        </div>
+      </form>
+      <dialog id="scan-replace-dialog" class="confirm-dialog" aria-labelledby="scan-replace-title" aria-describedby="scan-replace-text">
+        <h2 id="scan-replace-title" class="confirm-dialog-title">¿Reemplazar el texto?</h2>
+        <div class="confirm-dialog-body">
+          <p id="scan-replace-text"></p>
+        </div>
+        <div class="confirm-dialog-actions">
+          <button id="scan-replace-cancel" type="button" class="btn btn-secondary">Cancelar</button>
+          <button id="scan-replace-confirm" type="button" class="btn btn-primary">Reemplazar texto</button>
+        </div>
+      </dialog>
+    </section>
+    <section id="seccion-categorias" class="admin-section stack" aria-labelledby="titulo-categorias" hidden>
+      <h2 id="titulo-categorias" tabindex="-1">Gestionar categorías</h2>
+      <div id="category-messages" aria-live="polite" aria-atomic="true" tabindex="-1"></div>
+      <form id="category-create-form" class="category-create-form" aria-labelledby="titulo-nueva-categoria" novalidate>
+        <h3 id="titulo-nueva-categoria">Nueva categoría</h3>
+        <div class="field">
+          <label for="category-name">Nombre de la categoría</label>
+          <input id="category-name" name="name" type="text" maxlength="50" autocomplete="off" aria-describedby="category-name-error">
+          <p id="category-name-error" class="field-error" hidden></p>
+        </div>
+        <button id="category-create" type="submit" class="btn btn-primary">Crear categoría</button>
+      </form>
+      <div id="category-summary" role="status" aria-live="polite"></div>
+      <ul id="category-list" class="category-list" aria-label="Categorías"></ul>
+    </section>
+    <section id="seccion-categorias-libro" class="admin-section stack" aria-labelledby="titulo-categorias-libro" hidden>
+      <h2 id="titulo-categorias-libro" tabindex="-1">Categorías del libro</h2>
+      <div id="book-categories-messages" aria-live="polite" aria-atomic="true"></div>
+      <p id="book-categories-state" class="state state-loading" role="status" hidden>Cargando…</p>
+      <form id="book-categories-form" class="stack" novalidate hidden>
+        <fieldset id="book-categories-field" class="scan-fieldset" tabindex="-1" aria-describedby="book-categories-help book-categories-error">
+          <legend>Categorías</legend>
+          <p id="book-categories-help" class="field-help">Un libro puede tener hasta 10 categorías.</p>
+          <div id="book-categories-options" class="checkbox-list"></div>
+          <p id="book-categories-error" class="field-error" hidden></p>
+        </fieldset>
+        <div class="form-actions">
+          <button id="book-categories-save" type="submit" class="btn btn-primary">Guardar categorías</button>
+          <button id="book-categories-cancel" type="button" class="btn btn-secondary">Cancelar</button>
+        </div>
+      </form>
+    </section>
   </main>
   <dialog id="delete-dialog" class="confirm-dialog" aria-labelledby="delete-dialog-title">
     <h2 id="delete-dialog-title" class="confirm-dialog-title">¿Eliminar este libro?</h2>
@@ -140,6 +232,28 @@
     <div class="confirm-dialog-actions">
       <button id="delete-cancel" type="button" class="btn btn-secondary">Cancelar</button>
       <button id="delete-confirm" type="button" class="btn btn-danger">Eliminar libro</button>
+    </div>
+  </dialog>
+  <dialog id="category-delete-dialog" class="confirm-dialog" aria-labelledby="category-delete-title">
+    <h2 id="category-delete-title" class="confirm-dialog-title">¿Eliminar esta categoría?</h2>
+    <div class="confirm-dialog-body">
+      <p id="category-delete-name" class="confirm-dialog-book"></p>
+      <p>Se quitará de todos los libros que la tienen. Los libros no se eliminan.</p>
+    </div>
+    <div id="category-delete-messages" role="alert" aria-live="assertive" aria-atomic="true"></div>
+    <div class="confirm-dialog-actions">
+      <button id="category-delete-cancel" type="button" class="btn btn-secondary">Cancelar</button>
+      <button id="category-delete-confirm" type="button" class="btn btn-danger">Eliminar categoría</button>
+    </div>
+  </dialog>
+  <dialog id="book-detail-dialog" class="detail-dialog" aria-labelledby="book-detail-title" tabindex="-1">
+    <h2 id="book-detail-title" class="detail-title">Información del libro</h2>
+    <div id="book-detail-body" class="detail-dialog-body" tabindex="0" aria-labelledby="book-detail-title">
+      <p id="book-detail-status" class="state" role="status" aria-live="polite"></p>
+      <div id="book-detail-content" class="detail-content" hidden></div>
+    </div>
+    <div class="detail-dialog-actions">
+      <button id="book-detail-close" type="button" class="btn btn-secondary">Cerrar</button>
     </div>
   </dialog>
   <footer class="site-footer">

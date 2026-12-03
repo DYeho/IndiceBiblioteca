@@ -37,6 +37,13 @@
   text-align: left;
 }
 
+/* Filtro por categoría (HU-009): mismo ancho que el buscador, debajo de él */
+#category-filter-form {
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
 /* 2. Resumen de resultados ("12 resultados encontrados") ------------------ */
 .results-summary,
 #search-summary {

@@ -47,7 +47,7 @@ Como administrador de biblioteca, quiero eliminar un libro ya registrado, para m
 
 ## Reglas del Negocio
 RN-001: Solo la Administración con sesión válida puede eliminar libros (ver HU-001). La opción "Eliminar" solo se muestra a la Administración, pero el backend rechaza igualmente cualquier solicitud sin sesión válida.
-RN-002: La eliminación es definitiva. Se borran todos los datos del libro (título, autor, descripción, cantidad y estante). No existe papelera, recuperación ni historial. Para volver a tener el libro en el catálogo, se registra de nuevo.
+RN-002: La eliminación es definitiva. Se borran todos los datos del libro (título, autor, descripción, cantidad, estante, categorías asignadas y texto digitalizado del índice y de la portada). Las categorías en sí no se eliminan. No existe papelera, recuperación ni historial. Para volver a tener el libro en el catálogo, se registra de nuevo.
 RN-003: Antes de eliminar, el sistema exige una confirmación que muestra el título, autor y cantidad del libro. Sin confirmación no se elimina nada.
 RN-004: Se puede eliminar un libro sin importar su cantidad. Un libro con cantidad 0 sigue registrado y la eliminación es la única forma de retirarlo del catálogo.
 RN-005: Se elimina un solo libro por operación.
@@ -55,7 +55,7 @@ RN-006: Eliminar un libro no modifica ningún otro libro. El título y el autor 
 RN-007: Las validaciones se ejecutan en el backend. La operación es completa o no ocurre: no puede quedar un libro parcialmente eliminado.
 
 ## Dependencias
-* SPEC-000-foundation v2.0 (stack, estructura, seguridad y convenciones).
+* SPEC-000-foundation v2.3 (stack, estructura, seguridad y convenciones).
 * HU-001-Inicio de sesión (la eliminación exige una sesión de Administración válida).
 * HU-002-Registrar Libro físico (deben existir libros registrados). Su regla de duplicados interactúa con esta HU (RN-006).
 * HU-006-Búsqueda de libros por nombre o autor: la eliminación se inicia desde sus resultados, en la página de búsqueda del administrador.

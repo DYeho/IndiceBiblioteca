@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { join } from 'node:path';
@@ -281,10 +281,12 @@ test('expired real sessions cannot register books', async t => {
   assert.equal((await register()).status, 401);
 });
 
-test('database initialization is idempotent and schema_migrations starts empty', async t => {
+test('database initialization is idempotent and records the existing migrations', async t => {
   const { app, register } = await setup(t);
   assert.equal((await register()).status, 201);
-  assert.equal(app.db.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, 0);
+  const migrationFiles = readdirSync(new URL('../../src/database/migrations/', import.meta.url)).filter(name => /^\d+-.+\.sql$/.test(name));
+  assert.ok(migrationFiles.length > 0);
+  assert.equal(app.db.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, migrationFiles.length);
   const env = { ...process.env, NODE_ENV: 'test', PORT: '12345', DATABASE_PATH: app.env.databasePath, SESSIONS_DIR: app.env.sessionsDir, SESSIONS_DB: app.env.sessionsDb, SESSION_SECRET: app.env.sessionSecret, ALLOWED_ORIGIN: app.env.allowedOrigin };
   for (let i = 0; i < 2; i += 1) {
     const result = spawnSync(process.execPath, ['scripts/init-db.js'], { cwd: new URL('../../', import.meta.url), env, encoding: 'utf8' });

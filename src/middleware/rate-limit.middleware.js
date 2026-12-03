@@ -16,3 +16,20 @@ export function createApiLimiter({ windowMs = 60 * 1000, limit = 100 } = {}) {
       }),
   });
 }
+
+/**
+ * HU-008: digitalization limiter, 10 requests per IP per 15 minutes (SPEC-003).
+ * It runs after the session check, so only administrators spend the allowance.
+ */
+export function createOcrLimiter({ windowMs = 15 * 60 * 1000, limit = 10 } = {}) {
+  return rateLimit({
+    windowMs,
+    limit,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    handler: (req, res) =>
+      res.status(429).json({
+        error: { code: 'RATE_LIMITED', message: 'Demasiados intentos de digitalización. Espere unos minutos.' },
+      }),
+  });
+}

@@ -1,22 +1,21 @@
 # Índice Biblioteca
 
 Catálogo digital para una biblioteca estudiantil. La Administración registra y
-mantiene los libros; los estudiantes los buscan y ven en qué estante están, sin
-necesidad de cuenta.
+mantiene los libros; los estudiantes los buscan, filtran por categoría y ven su
+información completa y ubicación en estante, sin necesidad de cuenta.
 
-> **Estado:** en desarrollo. Ya funciona el inicio de sesión de la
-> Administración (HU-001); el catálogo de libros todavía no está implementado.
+> **Estado:** Sprint 3 completado (capacidades 1 a 9 implementadas y probadas).
 
 ## Para quién es
 
 | Quién | Qué puede hacer |
 |-------|-----------------|
-| **Administración** (con inicio de sesión) | Registrar, organizar por estante, editar y eliminar libros. También puede buscar y consultar. |
-| **Estudiantes** (sin cuenta) | Buscar libros por nombre o autor y ver su detalle. |
+| **Administración** (con inicio de sesión) | Registrar, organizar por estante, editar, eliminar, digitalizar índice/portada mediante OCR y gestionar categorías. También puede buscar y consultar. |
+| **Estudiantes** (sin cuenta) | Buscar libros por nombre o autor, filtrar por categoría y ver el detalle del libro. |
 
 ## Alcance
 
-**Incluido en el MVP**
+**Implementado (Sprints 1 a 3)**
 
 1. Iniciar sesión (varias cuentas de Administración).
 2. Registrar libros, con cantidad obligatoria (mínimo 1).
@@ -24,29 +23,30 @@ necesidad de cuenta.
 4. Editar libros, incluida la cantidad (puede llegar a 0).
 5. Eliminar libros.
 6. Buscar por nombre o autor. Cada resultado muestra título, autor, estante y
-   la marca "agotado" si corresponde.
-7. Ver el detalle del libro: estante, cantidad y estado "agotado".
+   la marca «agotado» si corresponde.
+7. Ver información y detalles del libro: título, autor, descripción,
+   categorías, estante, cantidad («agotado» si es 0) y texto digitalizado del
+   índice y de la portada si existen.
+8. Digitalizar el índice o la portada mediante fotografía (OCR local en español)
+   y revisar/guardar el texto extraído.
+9. Gestionar categorías y filtrar el catálogo por categoría.
 
 Un título con cantidad 0 se muestra como **agotado** y sigue en el catálogo
 hasta que la Administración lo elimine.
 
-**Para después**
-
-- Digitalizar descripción, sinopsis e índice escaneando las páginas.
-- Filtrar la lista de libros, manualmente o con inteligencia artificial.
-
 **Fuera del alcance**
 
-- Crear, editar o eliminar cuentas de Administración.
+- Crear, editar o eliminar cuentas de Administración desde la interfaz web.
 - Recuperar o cambiar contraseñas.
 - Cuentas para estudiantes.
-- Pruebas automatizadas, integración continua y despliegue.
 
 ## Tecnología
 
 - **Pantallas:** HTML, CSS y JavaScript, sin frameworks.
-- **Servidor:** Node.js.
-- **Datos:** base de datos relacional con SQLite.
+- **Servidor:** Node.js (22 o superior) y Express.
+- **Datos:** SQLite (`better-sqlite3`) con migraciones SQL en `src/database/migrations/`.
+- **Carga de archivos y OCR local:** `multer` (`^2.5.0`) para recepción en memoria, `tesseract.js` (`^7.0.0`) y `@tesseract.js-data/spa` (`^1.0.0`) con datos de idioma en español alojados localmente (sin servicios externos ni descargas en tiempo de ejecución).
+- **Pruebas:** `node --test` (`npm test`).
 
 ## Cómo ejecutarlo
 
@@ -56,47 +56,3 @@ Requisitos: Node.js 22 o superior.
 
    ```sh
    npm install
-   ```
-
-2. Copiar `.env.example` a `.env` y completar `SESSION_SECRET` con un texto
-   aleatorio de al menos 32 caracteres. Por ejemplo:
-
-   ```sh
-   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
-   ```
-
-3. Crear al menos una cuenta de Administración (ver la sección siguiente).
-
-4. Iniciar el servidor:
-
-   ```sh
-   npm start        # o "npm run dev" para reiniciar al guardar cambios
-   ```
-
-   La aplicación queda en `http://localhost:3000` y el inicio de sesión en
-   `http://localhost:3000/login.html`.
-
-### Crear una cuenta de Administración
-
-La aplicación no permite registrar cuentas. Se crean manualmente en el servidor
-con este comando:
-
-```sh
-npm run create-admin -- <nombre-de-usuario>
-```
-
-El comando pide la contraseña dos veces sin mostrarla en pantalla y guarda solo
-su hash. Reglas:
-
-- Nombre de usuario: de 3 a 50 caracteres. Se guarda en minúsculas y sin
-  espacios al inicio ni al final.
-- Contraseña: de 8 a 72 caracteres.
-- No puede haber dos cuentas con el mismo nombre de usuario.
-
-Todas las cuentas tienen los mismos permisos. La base de datos se crea en la
-ruta indicada en `DATABASE_PATH` (por defecto `data/library.sqlite`).
-
-## Documentación
-
-- `docs/specs/SPEC-000-foundation.md`: base técnica, convenciones y criterios de calidad.
-- `docs/stories/`: historias de usuario del MVP.
