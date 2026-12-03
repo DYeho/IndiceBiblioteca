@@ -892,16 +892,16 @@ Conforme a SPEC-000 §12.3, este SPEC-003 declara las siguientes excepciones y p
 
 | Sección | Propuesta | Aplicado |
 |---|---|---|
-| §10 #2 (Listado) | Añadir la excepción del filtro por categoría (D-33): «No existe listado completo del catálogo. Se llega a los libros mediante búsqueda (Estudiantes y Administración). Excepciones: la Administración, con sesión válida, dispone de las listas de asignación de estante; y Estudiantes y Administración pueden elegir una categoría y ver sus libros (filtro por categoría).» | Pendiente |
-| §4.1 (tecnologías del Sprint 3) | Añadir `multer` (2.1.0 o superior) y `@tesseract.js-data/spa` (D-38 y D-39). La capacidad 9 no añade tecnologías. | Pendiente |
-| §4.4 y §4.8 (carga de archivos y tipo de contenido) | En §4.4, sustituir «El tipo de contenido `multipart` de esas rutas se declara en SPEC-003» por la declaración: `POST /api/books/:id/ocr` exige `multipart/form-data` con `Origin` verificado, y `PUT /api/books/:id/scanned-text/:section` admite JSON de hasta 128 kB (D-40). En §4.8 (protección CSRF), añadir a «Los métodos que modifican exigen `Content-Type: application/json`» la excepción de `POST /api/books/:id/ocr`. | Pendiente |
-| §4.7 (códigos de error) | Añadir 422 `OCR_NO_TEXT`: la extracción no obtuvo texto legible (D-41). | Pendiente |
-| §4.11 (operación de la base de datos) | Añadir el comportamiento de `init-db.js` ante bases nuevas y existentes, y la comprobación de migraciones pendientes al iniciar el servidor (D-31). | Pendiente |
-| §4.12 (scripts npm) | Añadir `npm run db:migrate`, que ejecuta `scripts/migrate.js`. | Pendiente |
-| §8.1 (reglas anticipadas) | Las reglas de §4.1 y §4.4 sobre OCR y carga de archivos dejan de ser anticipadas: son vigentes desde el Sprint 3. | Pendiente |
-| §10 #3 (Detalle del libro) | Ampliar «Muestra el estante asignado, si lo tiene» con: «Muestra título, autor, descripción, categorías, estante, cantidad y, si existen, el texto del índice y el de la portada.» | Pendiente |
-| §10 (Límites de campos) | Añadir a la tabla: nombre de categoría, obligatorio, de 1 a 50 caracteres; categorías por libro, de 0 a 10; texto digitalizado del índice y de la portada, opcional, de 1 a 20000 caracteres; fotografías por digitalización, de 1 a 5, de hasta 5 MB cada una. | Pendiente |
-| §11 (Glosario) | Añadir «Categoría» (nombre de una lista gestionada por la Administración con el que se agrupan libros; un libro puede tener varias) y «Texto digitalizado» (texto extraído por OCR del índice o de la portada de un libro y revisado por la Administración). | Pendiente |
+| §10 #2 (Listado) | Añadir la excepción del filtro por categoría (D-33): «No existe listado completo del catálogo. Se llega a los libros mediante búsqueda (Estudiantes y Administración). Excepciones: la Administración, con sesión válida, dispone de las listas de asignación de estante; y Estudiantes y Administración pueden elegir una categoría y ver sus libros (filtro por categoría).» | Terminado (02/12/2026) |
+| §4.1 (tecnologías del Sprint 3) | Añadir `multer` (2.1.0 o superior) y `@tesseract.js-data/spa` (D-38 y D-39). La capacidad 9 no añade tecnologías. | Terminado (02/12/2026) |
+| §4.4 y §4.8 (carga de archivos y tipo de contenido) | En §4.4, sustituir «El tipo de contenido `multipart` de esas rutas se declara en SPEC-003» por la declaración: `POST /api/books/:id/ocr` exige `multipart/form-data` con `Origin` verificado, y `PUT /api/books/:id/scanned-text/:section` admite JSON de hasta 128 kB (D-40). En §4.8 (protección CSRF), añadir a «Los métodos que modifican exigen `Content-Type: application/json`» la excepción de `POST /api/books/:id/ocr`. | Terminado (02/12/2026) |
+| §4.7 (códigos de error) | Añadir 422 `OCR_NO_TEXT`: la extracción no obtuvo texto legible (D-41). | Terminado (02/12/2026) |
+| §4.11 (operación de la base de datos) | Añadir el comportamiento de `init-db.js` ante bases nuevas y existentes, y la comprobación de migraciones pendientes al iniciar el servidor (D-31). | Terminado (02/12/2026) |
+| §4.12 (scripts npm) | Añadir `npm run db:migrate`, que ejecuta `scripts/migrate.js`. | Terminado (02/12/2026) |
+| §8.1 (reglas anticipadas) | Las reglas de §4.1 y §4.4 sobre OCR y carga de archivos dejan de ser anticipadas: son vigentes desde el Sprint 3. | Terminado (02/12/2026) |
+| §10 #3 (Detalle del libro) | Ampliar «Muestra el estante asignado, si lo tiene» con: «Muestra título, autor, descripción, categorías, estante, cantidad y, si existen, el texto del índice y el de la portada.» | Terminado (02/12/2026) |
+| §10 (Límites de campos) | Añadir a la tabla: nombre de categoría, obligatorio, de 1 a 50 caracteres; categorías por libro, de 0 a 10; texto digitalizado del índice y de la portada, opcional, de 1 a 20000 caracteres; fotografías por digitalización, de 1 a 5, de hasta 5 MB cada una. | Terminado (02/12/2026) |
+| §11 (Glosario) | Añadir «Categoría» (nombre de una lista gestionada por la Administración con el que se agrupan libros; un libro puede tener varias) y «Texto digitalizado» (texto extraído por OCR del índice o de la portada de un libro y revisado por la Administración). | Terminado (02/12/2026) |
 
 Sin cambios en §3 (la carpeta `src/database/migrations/` ya está prevista) ni en §4.9 (no hay variables de entorno nuevas).
 

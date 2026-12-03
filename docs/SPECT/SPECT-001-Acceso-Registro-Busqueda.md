@@ -389,7 +389,7 @@ Mismas reglas, estados y textos que la 7.3, con la misma tarjeta. Cada pantalla 
 ### 7.5. Base de interfaz mínima
 
 - **Tokens** (`base.css`): se definen todos los de SPEC-000 §9.2. Sus valores iniciales se validan en el andamiaje (contraste mínimo 4.5:1 para texto normal).
-- **Componentes de este sprint** (`components.css`): botón primario y secundario, campo con etiqueta y mensaje de error, alerta (éxito y error), tarjeta de libro, insignia "agotado" y estados vacío, cargando y error. El botón de peligro llega en el Sprint 2 (SPEC-002). El panel de detalle llega con la capacidad 7.
+- **Componentes de este sprint** (`components.css`): botón primario y secundario, campo con etiqueta y mensaje de error, alerta (éxito y error), tarjeta de libro, insignia "agotado" y estados vacío, cargando y error. El botón de peligro llega en el Sprint 2 (SPEC-002). El panel de detalle llega con la capacidad 7 y se define en SPEC-003 §7.2 (actualizado el 02/12/2026).
 - **JavaScript compartido:** `api.js` y `utils.js` según SPEC-000 §9.5, más `book-card.js` y `search-view.js` (§3.4). Los módulos de cada área no llaman a `fetch` directamente.
 - **Rutas relativas** en los recursos, según SPEC-000 §9.4.
 

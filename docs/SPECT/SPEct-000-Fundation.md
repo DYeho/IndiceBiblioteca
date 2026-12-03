@@ -2,9 +2,9 @@
 
 **Proyecto:** Índice Biblioteca  
 **Tipo:** Especificación fundacional  
-**Versión:** 2.3  
-**Estado:** aprobado
-**Fecha:** 28/11/2026  
+**Versión:** 2.4  
+**Estado:** aprobado  
+**Fecha:** 02/12/2026  
 
 ## 1. Propósito
 
@@ -242,10 +242,10 @@ El flujo de dependencia es unidireccional: routes → controller → service →
 
 | Tecnología | Uso |
 |---|---|
-| tesseract.js (idioma español, datos de idioma locales) | OCR de código abierto en el servidor sobre fotografías del índice o la portada de un libro (HU-008). |
-| Librería de recepción de archivos (se define en SPEC-003) | Carga de las fotos desde el navegador (HU-008). |
+| `tesseract.js` y `@tesseract.js-data/spa` | OCR de código abierto en el servidor sobre fotografías del índice o la portada de un libro, con datos locales en español (HU-008, D-39). |
+| `multer` (2.1.0 o superior) | Carga en memoria de las fotografías desde el navegador (HU-008, D-38). |
 
-No se usan servicios externos de OCR. Los datos de idioma del OCR residen en el servidor y no se descargan en tiempo de ejecución.
+No se usan servicios externos de OCR. Los datos de idioma del OCR residen en el servidor y no se descargan en tiempo de ejecución. La capacidad 9 no añade tecnologías.
 
 ### 4.2. Tecnologías de seguridad
 
@@ -292,7 +292,7 @@ Reglas de seguridad:
 **Reglas para la capacidad 8 (Sprint 3):**
 
 - Las fotos subidas para su procesamiento se validan por tipo y tamaño en el backend, se procesan y no se conservan: solo se almacena el texto resultante.
-- Las rutas que reciben fotos exigen autenticación, mantienen la verificación de `Origin` y tienen limitación de solicitudes propia. El tipo de contenido `multipart` de esas rutas se declara en SPEC-003.
+- Las rutas que reciben fotos exigen autenticación, mantienen la verificación de `Origin` y tienen limitación de solicitudes propia. `POST /api/books/:id/ocr` exige `multipart/form-data` con `Origin` verificado, y `PUT /api/books/:id/scanned-text/:section` admite JSON de hasta 128 kB (SPEC-003 D-40).
 - No se usan servicios externos de OCR: el procesamiento ocurre en el servidor y ningún dato del catálogo ni de las fotografías sale de él.
 - Las rutas de OCR consumen procesador y tienen una limitación de solicitudes más estricta que el resto.
 
@@ -356,6 +356,7 @@ Todas las respuestas de `/api` son JSON con una de estas estructuras.
 | 403 | Sesión válida pero sin permiso, o verificación de origen fallida. | `FORBIDDEN` |
 | 404 | Recurso no encontrado. | `NOT_FOUND` |
 | 409 | Conflicto (por ejemplo, libro duplicado). | `CONFLICT` |
+| 422 | La extracción OCR no obtuvo texto legible. | `OCR_NO_TEXT` |
 | 429 | Demasiadas solicitudes. | `RATE_LIMITED` |
 | 500 | Error interno. | `INTERNAL_ERROR` |
 
@@ -376,7 +377,7 @@ Reglas:
 | Cierre de sesión | Destruye la sesión en el servidor y borra la cookie. |
 | Almacén | `connect-sqlite3` en `data/sessions.sqlite`. |
 | `trust proxy` | Activado en producción (detrás de Nginx), controlado por `TRUST_PROXY`. |
-| Protección CSRF | `SameSite=Lax` más verificación del encabezado `Origin` (o `Referer` si falta) en `POST`, `PUT`, `PATCH` y `DELETE`, contra el origen permitido (`ALLOWED_ORIGIN`). Los métodos que modifican exigen `Content-Type: application/json`. |
+| Protección CSRF | `SameSite=Lax` más verificación del encabezado `Origin` (o `Referer` si falta) en `POST`, `PUT`, `PATCH` y `DELETE`, contra el origen permitido (`ALLOWED_ORIGIN`). Los métodos que modifican exigen `Content-Type: application/json`. Excepción: POST /api/books/:id/ocr exige multipart/form-data (SPEC-003 D-38 y D-40).|
 | Límite del login | 5 intentos fallidos por IP cada 15 minutos. Respuesta 429 con `RATE_LIMITED`. |
 | Límite general de `/api` | 100 solicitudes por IP por minuto. |
 
@@ -410,7 +411,8 @@ Las variables de las capacidades Posteriores (por ejemplo, límites de carga de 
 ### 4.11. Operación de la base de datos
 
 - Al abrir cada conexión se ejecutan `PRAGMA foreign_keys = ON` y `PRAGMA journal_mode = WAL`.
-- `scripts/init-db.js` crea el archivo de base de datos si no existe y aplica `schema.sql`. Debe poder ejecutarse más de una vez sin dañar datos existentes.
+- `scripts/init-db.js` crea el archivo de base de datos si no existe, aplica `schema.sql` y registra todas las migraciones existentes como aplicadas en `schema_migrations`. Ante una base existente no la modifica e indica usar `npm run db:migrate`.
+- Al iniciar, `server.js` comprueba si hay migraciones pendientes; si existen, la aplicación no inicia e indica ejecutar `npm run db:migrate` (D-31).
 - Las migraciones son archivos SQL numerados en `src/database/migrations/` (por ejemplo, `001-nombre.sql`). `scripts/migrate.js` (`npm run db:migrate`) aplica en orden las pendientes, cada una dentro de una transacción, y registra su nombre en `schema_migrations`. Una migración registrada no se vuelve a aplicar. Si una falla, no se registra y el proceso se detiene.
 - Toda migración se refleja también en `schema.sql`, que representa el esquema vigente completo.
 - `scripts/create-admin.js` crea una cuenta de Administración pidiendo usuario y contraseña por línea de comandos, y guarda solo el hash (bcryptjs). La contraseña no se imprime ni se registra.
@@ -427,6 +429,7 @@ Las variables de las capacidades Posteriores (por ejemplo, límites de carga de 
 | `npm run dev` | Inicia el servidor en modo desarrollo con reinicio automático (`node --watch`). |
 | `npm test` | Ejecuta todas las pruebas con `node --test`. |
 | `npm run db:init` | Ejecuta `scripts/init-db.js`. |
+| `npm run db:migrate` | Ejecuta `scripts/migrate.js` (aplica migraciones pendientes). |
 | `npm run admin:create` | Ejecuta `scripts/create-admin.js`. |
 
 ## 5. Convenciones de nombres
@@ -597,7 +600,7 @@ Los siguientes elementos no forman parte de esta especificación y no deben impl
 - Digitalización del índice o la portada mediante fotografía y extracción de texto (capacidad Posterior #8).
 - Filtrado de libros por categoría (capacidad Posterior #9).
 
-Las reglas de las secciones 4.1 y 4.4 sobre OCR y carga de archivos son **anticipadas**: documentan restricciones para cuando esas capacidades se especifiquen y no obligan a implementar nada en el MVP.
+Las reglas de las secciones 4.1 y 4.4 sobre OCR y carga de archivos dejaron de ser anticipadas: están vigentes desde el Sprint 3 (SPEC-003).
 
 ### 8.2. Tecnologías
 
@@ -691,8 +694,8 @@ Decisiones confirmadas que cada SPEC funcional debe respetar y detallar.
 | # | Tema | Decisión |
 |---|---|---|
 | 1 | Duplicados | No se permiten. Un duplicado es el mismo título y autor, comparados sin distinguir mayúsculas, acentos ni espacios sobrantes. Se aplica en el servicio y con una restricción `UNIQUE` en la base de datos. Respuesta: 409 `CONFLICT`. |
-| 2 | Listado | No existe listado completo del catálogo. Se llega a los libros solo mediante búsqueda (Estudiantes y Administración). Única excepción: la Administración, con sesión válida, dispone de las listas de asignación de estante (libros sin estante y libros con estante). Los estudiantes no tienen ningún listado. |
-| 3 | Detalle del libro | Es un panel dentro de `index.html` (y el mismo patrón en `admin/index.html`), no una página propia. Muestra el estante asignado, si lo tiene. |
+| 2 | Listado | No existe listado completo del catálogo. Se llega a los libros mediante búsqueda (Estudiantes y Administración). Excepciones: la Administración, con sesión válida, dispone de las listas de asignación de estante; y Estudiantes y Administración pueden elegir una categoría y ver sus libros mediante el filtro por categoría (SPEC-003 D-33). |
+| 3 | Detalle del libro | Es un panel dentro de `index.html` (y el mismo patrón en `admin/index.html`), no una página propia. Muestra título, autor, descripción, categorías, estante, cantidad y, si existen, el texto del índice y el de la portada (SPEC-003). |
 | 4 | Estante | Etiqueta de texto libre asignada al libro. No es una entidad ni se gestiona por separado. |
 | 5 | Búsqueda | Coincidencia parcial, sin distinguir mayúsculas ni acentos, sobre título y autor. Se implementa con columnas normalizadas (`title_normalized`, `author_normalized`), no con FTS5. |
 | 6 | Normalización de texto | Recortar espacios, colapsar espacios internos, pasar a minúsculas y eliminar marcas diacríticas (descomposición Unicode NFD). Una única función en `src/utils/` la implementa y la usan tanto la búsqueda como la detección de duplicados. |
@@ -708,6 +711,10 @@ Decisiones confirmadas que cada SPEC funcional debe respetar y detallar.
 | Descripción | Opcional, máximo 2000 caracteres. |
 | Estante | Opcional, máximo 30 caracteres. |
 | Cantidad | Entero de 0 a 999 (`MAX_BOOK_QUANTITY = 999`). Mínimo **1 al registrar**; **0 solo al editar** (el libro se muestra como «agotado»). |
+| Nombre de categoría | Obligatorio, de 1 a 50 caracteres tras recortar. |
+| Categorías por libro | De 0 a 10 por libro. |
+| Texto digitalizado (índice y portada) | Opcional, de 1 a 20000 caracteres tras recortar. |
+| Fotografías por digitalización | De 1 a 5 archivos (JPEG, PNG o WebP), hasta 5 MB cada uno. |
 
 Estos límites se validan en el backend y se reflejan en la base de datos cuando corresponda.
 
@@ -726,6 +733,8 @@ Estos límites se validan en el backend y se reflejan en la base de datos cuando
 | **Capacidad** | Elemento del Product Backlog (numeradas del 1 al 9). |
 | **HU** | Historia de usuario, derivada de una capacidad. |
 | **SPEC** | Especificación técnica de un incremento. |
+| **Categoría** | Nombre de una lista gestionada por la Administración con el que se agrupan libros; un libro puede tener varias. |
+| **Texto digitalizado** | Texto extraído por OCR del índice o de la portada de un libro y revisado por la Administración. |
 
 ## 12. Proceso de especificación
 

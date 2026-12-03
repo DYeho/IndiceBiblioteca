@@ -12,6 +12,6 @@
 | 6 | **Buscar libro por nombre o autor** (cada resultado muestra título, autor, estante y marca "agotado" si aplica) | Esencial para MVP | ✅ | ✅ | Permite localizar un título y llegar a su estante en una sola acción. |
 | 7 | **Ver información y detalles del libro** (estante, cantidad, "agotado" si es 0, categoría, descripción y texto del índice/portada si existe) | Esencial para MVP | ✅ | ✅ | Confirma que es el libro buscado y cuántos ejemplares hay antes de ir al estante. |
 | 8 | **Digitalizar índice o portada mediante fotografía** (OCR; el texto extraído se muestra en el detalle del libro) | Posterior | ✅ | ❌ | Enriquece el detalle del libro sin captura manual. |
-| 9 | **Filtrar lista de libros por categoría** | Posterior (por confirmar) | ✅ | ✅ | Agiliza la exploración cuando el catálogo crece, sin depender de un modelo de IA. |
+| 9 | **Filtrar lista de libros por categoría** | Posterior | ✅ | ✅ | Agiliza la exploración cuando el catálogo crece, sin depender de un modelo de IA. |
 
-
+**Nota de avance (02/12/2026):** Las capacidades 1 a 9 quedan implementadas al cierre del Sprint 3 (capacidades 7, 8 y 9 completadas según SPEC-003).
