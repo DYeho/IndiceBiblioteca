@@ -42,12 +42,12 @@ La numeración continúa la de SPEC-001 (última: D-13).
 | D-19 | `DELETE /api/books/:id` responde 204 sin cuerpo, o 404 si el libro no existe. Es un borrado físico en una sola sentencia. |
 | D-20 | Un identificador que no sea un entero positivo se trata como un libro inexistente (404 `NOT_FOUND`), no como un error de formato. |
 | D-21 | En las rutas con identificador, el orden de comprobaciones es: existencia del libro → validación del cuerpo → duplicado. El 404 prevalece sobre el 400. |
-| D-22 | No hay cambios de esquema ni migraciones. `schema_migrations` sigue vacía (esto corrige SPEC-001 D-11, que preveía la primera migración en el Sprint 2). La tarea de verificación previa (T-28) confirma que las restricciones necesarias ya existen. |
+| D-22 | No hay cambios de esquema ni migraciones. `schema_migrations` sigue vacía (esto corrige SPEC-001 D-11, que preveía la primera migración en el Sprint 2). La tarea de verificación previa (T-28) confirma que las restricciones necesarias ya existen. *(Actualizado 02/12/2026: las primeras migraciones llegan en el Sprint 3 según SPEC-003 D-30, y §3.2 deja de excluir el mecanismo de migraciones.)* |
 | D-23 | `admin/index.html` pasa de dos a cuatro secciones: «Buscar libros», «Registrar libro», «Asignar estantes» y «Editar libro». Esta última no tiene botón propio en el encabezado: se abre desde «Editar» en una tarjeta. |
 | D-24 | La confirmación de eliminación usa el elemento `<dialog>` nativo. El backend no exige ningún token de confirmación (la confirmación es de interfaz, SPEC-000 §10 #7). |
-| D-25 | Al guardar una edición o al eliminar un libro, se vuelve a «Buscar libros» y se repite la última búsqueda, para que la lista refleje la base de datos. Un libro editado puede dejar de coincidir con el texto buscado. |
+| D-25 | Al guardar una edición o al eliminar un libro, se vuelve a «Buscar libros» y se repite la última búsqueda, para que la lista refleje la base de datos. Un libro editado puede dejar de coincidir con el texto buscado. *(Actualizado 02/12/2026: SPEC-003 D-44 amplía esta repetición a la última acción de listado, sea búsqueda o filtro.)* |
 | D-26 | El mensaje 409 del registro sigue sin enlace de edición: la respuesta no devuelve el identificador del libro existente. La persona usa la búsqueda y «Editar». (Resuelve el aplazamiento de SPEC-001 §7.2.) |
-| D-27 | «Ver información» y el panel de detalle se difieren con la capacidad 7 (SPEC-001 §7.5 los preveía para el Sprint 2). HU-006 CA-009 y CA-010 siguen parcialmente verificadas. |
+| D-27 | «Ver información» y el panel de detalle se difieren con la capacidad 7 (SPEC-001 §7.5 los preveía para el Sprint 2). HU-006 CA-009 y CA-010 siguen parcialmente verificadas. *(Actualizado 02/12/2026: «Ver información» y el panel de detalle se completan en el Sprint 3 según SPEC-003 D-47.)* |
 | D-28 | El menú de tres puntos tiene una única opción: «Ver libros con estante asignado» (HU-003 deja fuera las demás). Para volver a la lista sin estante se pulsa de nuevo «Asignar estantes». |
 
 ## 3. Alcance y fuera de alcance
@@ -143,7 +143,7 @@ No se crean directorios nuevos. Se añaden y modifican archivos dentro de direct
 | ID | Regla |
 |---|---|
 | RN-T06 | Un identificador de libro que no sea un entero positivo, o que no exista, produce 404 `NOT_FOUND` con el mensaje «El libro no existe.» (D-20). |
-| RN-T07 | Acciones por perfil: la interfaz del estudiante nunca incluye «Editar» ni «Eliminar». La tarjeta del administrador ofrece «Editar» y «Eliminar». «Ver información» llega con la capacidad 7 (D-27). Sustituye a RN-B07 de SPEC-001. |
+| RN-T07 | Acciones por perfil: la interfaz del estudiante nunca incluye «Editar» ni «Eliminar». La tarjeta del administrador ofrece «Editar» y «Eliminar». «Ver información» llega con la capacidad 7 (D-27). Sustituye a RN-B07 de SPEC-001. *(Actualizado 02/12/2026: RN-T08 de SPEC-003 sustituye a RN-T07.)* |
 
 ## 5. Modelo de datos
 
@@ -215,7 +215,7 @@ Lista vacía (catálogo vacío o sin libros en esa lista): 200 con `data` vacío
 | Sin sesión | 401 | `UNAUTHENTICATED`. |
 | Libro inexistente o `id` inválido | 404 | `NOT_FOUND`: «El libro no existe.» |
 
-Esta ruta no es pública (D-16). La consulta pública de detalle se definirá con la capacidad 7.
+Esta ruta no es pública (D-16). La consulta pública de detalle es GET /api/books/:id/details (SPEC-003 §6.3, D-32).
 
 ### 6.4. `PUT /api/books/:id` (HU-004)
 
@@ -366,7 +366,7 @@ Los campos se llenan con los valores actuales. El formulario usa `novalidate`, c
 - `PUT` y `DELETE` pasan por la verificación de `Origin` y de `Content-Type` de SPEC-001 §8.2. `DELETE` también.
 - Todas las consultas son parametrizadas. El identificador de la ruta se valida como entero positivo antes de usarse.
 - Los datos de la API se muestran con `textContent`, nunca con `innerHTML`. Una etiqueta de estante o un título con marcas HTML se guardan y se muestran como texto.
-- La descripción solo se expone por `GET /api/books/:id`, que exige sesión. La búsqueda pública no la devuelve.
+- La descripción solo se expone por GET /api/books/:id (con sesión) y por GET /api/books/:id/details, pública (SPEC-003 D-32).
 - Los mensajes de error no revelan información interna. Los cuerpos de las solicitudes no se registran.
 - Se mantiene el límite general de 100 solicitudes por IP por minuto en `/api`.
 - La eliminación es irreversible. La protección es la confirmación en la interfaz, el control de acceso y la restricción a la Administración.
