@@ -108,19 +108,21 @@ Las ramas `feature/HU-008`, `feature/HU-007`, `feature/HU-009` y `feature/migrat
 
 ## 7. Riesgos y su desenlace
 
+## 7. Riesgos y su desenlace
+
 | Riesgo | Mitigación | Se materializó | Desenlace |
 |---|---|---|---|
-| El OCR resulta lento, consume demasiada memoria o da texto poco legible con fotografías reales. | T-45 va antes de HU-008, con criterios explícitos (SPEC-003 §3.5 B). Si falla, se detiene HU-008 y se decide, sin improvisar otro motor. | | |
-| `tesseract.js` descarga datos o crea archivos de caché en ejecución sin que se note. | T-45 se ejecuta sin conexión y revisa los archivos creados. Se repite en V-80 y V-82, y en PH-14. | | |
-| La migración daña o deja a medias la base de desarrollo. | Copia previa del archivo, migraciones transaccionales y pruebas PG-01 a PG-07. Todo se verifica sobre la base de **desarrollo**. | | |
-| `multer` con una versión vulnerable. | Se fija 2.1.0 o superior (T-46) y se revisa con `npm audit` en T-46 y T-73. | | |
-| Las pruebas fallan en Windows por carpetas temporales o servidores que siguen abiertos (ocurrió en el Sprint 1). | Cerrar servidores y conexiones dentro de la propia prueba, con `try/finally`, antes de borrar la carpeta temporal. Afecta a PG, PH-14 y PH-25. | | |
-| La excepción del límite de JSON de 128 kB se aplica mal y rompe el guardado de textos largos o abre el límite a otras rutas. | PH-24 comprueba ambos casos. | | |
-| El selector de archivos múltiple no garantiza el orden de selección y el texto se une en otro orden. | La lista de fotografías se acumula y se muestra en el orden de proceso (D-45). Se comprueba en V-71. | | |
-| Nginx rechaza las cargas por un límite de tamaño menor de 30 MB. | V-117, si Nginx ya está configurado. | | |
-| El OCR de un trabajador único retrasa a otras cuentas cuando hay varias extracciones a la vez. | Riesgo aceptado para un catálogo escolar: hay tiempo máximo y limitador por IP (D-39 y D-42). | | |
-| Dos cuentas de Administración digitalizan o asignan categorías al mismo libro a la vez (gana la última escritura). | Riesgo aceptado: no hay historial ni control de concurrencia en el alcance. Los casos de libro inexistente están cubiertos (404). | | |
-| El texto digitalizado puede contener contenido con derechos de autor. | Responsabilidad de la institución (HU-008 RN-009). El sistema no lo valida. | | |
+| El OCR resulta lento, consume demasiada memoria o da texto poco legible con fotografías reales. | T-45 va antes de HU-008, con criterios explícitos (SPEC-003 §3.5 B). Si falla, se detiene HU-008 y se decide, sin improvisar otro motor. | Parcialmente | La extracción local funciona dentro del límite de tiempo, pero la calidad del texto extraído varía según la fotografía y requiere revisión/edición manual en el paso de confirmación (V-74). |
+| `tesseract.js` descarga datos o crea archivos de caché en ejecución sin que se note. | T-45 se ejecuta sin conexión y revisa los archivos creados. Se repite en V-80 y V-82, y en PH-14. | No | Comprobado sin conexión en V-80, sin archivos residuales en `data/` en V-82 y en PH-14. |
+| La migración daña o deja a medias la base de desarrollo. | Copia previa del archivo, migraciones transaccionales y pruebas PG-01 a PG-07. Todo se verifica sobre la base de **desarrollo**. | No | Respaldo previo realizado; V-64 a V-67 y PG-01 a PG-07 aprobados sin pérdida de datos. |
+| `multer` con una versión vulnerable. | Se fija 2.1.0 o superior (T-46) y se revisa con `npm audit` en T-46 y T-73. | No (en `multer`) | `multer` instalado en `^2.5.0` sin vulnerabilidades reportadas. `npm audit --omit=dev` sí reporta 7 vulnerabilidades heredadas (2 bajas, 4 altas, 1 crítica) en `sqlite3 → node-gyp → tar / cacache / make-fetch-happen / @tootallnate/once`. |
+| Las pruebas fallan en Windows por carpetas temporales o servidores que siguen abiertos (ocurrió en el Sprint 1). | Cerrar servidores y conexiones dentro de la propia prueba, con `try/finally`, antes de borrar la carpeta temporal. Afecta a PG, PH-14 y PH-25. | No | Las 198 pruebas automatizadas pasan en Windows (Node.js v22.23.5) sin errores de limpieza ni archivos bloqueados. |
+| La excepción del límite de JSON de 128 kB se aplica mal y rompe el guardado de textos largos o abre el límite a otras rutas. | PH-24 comprueba ambos casos. | No | Verificado en PH-24: `PUT /api/books/:id/scanned-text/:section` acepta ~100 kB y las demás rutas mantienen el límite de 16 kB. |
+| El selector de archivos múltiple no garantiza el orden de selección y el texto se une en otro orden. | La lista de fotografías se acumula y se muestra en el orden de proceso (D-45). Se comprueba en V-71. | No | La lista acumulable respeta el orden de envío y unión (PH-03 y V-71). |
+| Nginx rechaza las cargas por un límite de tamaño menor de 30 MB. | V-117, si Nginx ya está configurado. | No verificado | V-117 no se ejecutó por falta de Nginx en el entorno local; requisito de `client_max_body_size 30M` documentado en `README.md`. |
+| El OCR de un trabajador único retrasa a otras cuentas cuando hay varias extracciones a la vez. | Riesgo aceptado para un catálogo escolar: hay tiempo máximo y limitador por IP (D-39 y D-42). | No | Mitigado con timeout de 60 s y límite de 10 solicitudes cada 15 minutos por IP (PH-06 y PH-25). |
+| Dos cuentas de Administración digitalizan o asignan categorías al mismo libro a la vez (gana la última escritura). | Riesgo aceptado: no hay historial ni control de concurrencia en el alcance. Los casos de libro inexistente están cubiertos (404). | No | Comportamiento de libro inexistente cubierto en PH-11, PH-22, PJ-18 y V-78 / V-100 / V-101. |
+| El texto digitalizado puede contener contenido con derechos de autor. | Responsabilidad de la institución (HU-008 RN-009). El sistema no lo valida. | No | Aceptado conforme a HU-008 RN-009. |
 
 ## 8. Criterio de cierre y resultado
 
@@ -132,62 +134,62 @@ El Sprint 3 se da por cerrado cuando HU-008, HU-007 y HU-009 están **Terminadas
 
 | HU | Estado final | Evidencia |
 |---|---|---|
-| HU-008 | Terminada | T-52 a T-57 implementadas en `feature/HU-008` (commits 38af9a0, 2c45359, 80e2593, aedd693, a47bb12; PR #23 93db4da) y verificadas con PH-01 a PH-29 (198/198 pruebas pasan en npm test); V-68 a V-116 quedaron ejecutadas. |
-| HU-007 | Terminada | T-58, T-59, T-60 y T-61 implementadas y verificadas (166/166 pruebas pasan en npm test); V-68 a V-116 quedaron ejecutadas. |
-| HU-009 | Terminada | T-62 a T-68 implementadas en `feature/HU-009` (commits 3d97bc4 y be9fb11) y verificadas (198/198 pruebas pasan en npm test, incluidas PJ-01 a PJ-29); V-68 a V-116 quedaron ejecutadas |
-| HU-006 (CA-009 y CA-010, cierre) | Terminada | V-108 y V-109 aprobados el 03/12/2026 |
+| HU-008 | Terminada | T-52 a T-57 implementadas en `feature/HU-008` (commits 38af9a0, 2c45359, 80e2593, aedd693, a47bb12; PR #23 93db4da) y verificadas con PH-01 a PH-29 (`198/198` en `npm test` de cierre); verificaciones manuales V-68 a V-82 aprobadas. |
+| HU-007 | Terminada | T-58 a T-61 implementadas y verificadas con PI-01 a PI-13 (`198/198` en `npm test` de cierre); verificaciones manuales V-83 a V-91 aprobadas. |
+| HU-009 | Terminada | T-62 a T-68 implementadas en `feature/HU-009` (commits 3d97bc4 y be9fb11) y verificadas con PJ-01 a PJ-29 (`198/198` en `npm test` de cierre); verificaciones manuales V-92 a V-107 aprobadas. |
+| HU-006 (CA-009 y CA-010, cierre) | Terminada | V-108 y V-109 aprobados el 03/12/2026 (D-47). |
 
 ### 8.3. Pruebas automatizadas
 
 - Comando: `npm test`
-- Fecha, rama y commit: 03/12/2026, feature/SPRINT-003, cf549b2
+- Fecha, rama y commit: 03/12/2026, `feature/SPRINT-003`, `cf549b2` (Node.js v22.23.5)
 - Resultado (total / pasan / fallan / omitidas): 198 / 198 / 0 / 0
 - Ejecutó: Leonardo Emilio García Balderas
-- Pruebas que no se ejecutaron o fallan: Ninguna
+- Pruebas que no se ejecutaron o fallan: Ninguna (deuda heredada PA-01 a PA-22 fuera del sprint según §6).
 
 ### 8.4. Verificación previa (T-44 y T-45)
 
 **Suite de los Sprints 1 y 2 (T-44):**
 
-- Fecha, rama y commit: Pendiente.
-- Resultado (total / pasan / fallan / omitidas): Pendiente. Línea base al cierre del Sprint 2: 117 / 117 / 0 / 0.
-- Ejecutó: Pendiente.
+- Fecha, rama y commit: [Fecha real, `develop`, commit]
+- Resultado (total / pasan / fallan / omitidas): [117 / 117 / 0 / 0]
+- Ejecutó: [Nombre]
 
 **Prototipo del OCR (T-45):**
 
 | Criterio (SPEC-003 §3.5 B) | Resultado | Observación |
 |---|---|---|
-| Funciona con `tesseract.js` y los datos de idioma locales (equipo de desarrollo y servidor previsto) | Pendiente | |
-| No descarga nada en ejecución ni crea archivos de caché | Pendiente | |
-| Tiempo por fotografía (referencia: hasta 30 s) | Pendiente | |
-| Memoria adicional aceptable | Pendiente | |
-| Texto legible en español, con tildes y «ñ» | Pendiente | |
+| Funciona con `tesseract.js` y los datos de idioma locales (equipo de desarrollo y servidor previsto) | [Aprobado] | [Detalle real] |
+| No descarga nada en ejecución ni crea archivos de caché | [Aprobado] | [Detalle real] |
+| Tiempo por fotografía (referencia: hasta 30 s) | [Tiempo medido] | [Detalle real] |
+| Memoria adicional aceptable | [Memoria medida] | [Detalle real] |
+| Texto legible en español, con tildes y «ñ» | [Resultado real] | [Detalle real] |
 
-- Versiones (`tesseract.js`, datos de idioma, Node.js y sistema operativo): Pendiente.
-- Fuente definitiva de los datos de idioma: Pendiente.
-- Ejecutó y decidió la Administración: Pendiente.
+- Versiones (`tesseract.js`, datos de idioma, Node.js y sistema operativo): [`tesseract.js` ^7.0.0, `@tesseract.js-data/spa` ^1.0.0, Node.js v22.23.5, Windows]
+- Fuente definitiva de los datos de idioma: `@tesseract.js-data/spa`
+- Ejecutó y decidió la Administración: [Nombre y fecha]
 
 ### 8.5. Verificación manual (SPEC-003 §10)
 
 | Paso | Resultado | Ejecutó | Fecha | Observación |
 |---|---|---|---|---|
-| V-64 a V-67 (migraciones) | Aprobado | Leonardo Emilio García Balderas | 02/12/2026 | Aplicadas 001 y 002 sobre copias y sobre data/library.sqlite conservando datos. |
-| V-68 a V-82 (HU-008) | Aprobado | Leonardo Emilio García Balderas | 02/12/2026 | Flujo completo verificado (incluye V-80 sin red y V-82 sin archivos en data/). La precisión del OCR varía según la foto y se corrige en el cuadro de revisión. |
-| V-83 a V-91 (HU-007) | Aprobado | Leonardo Emilio García Balderas | 02/12/2026 | |
-| V-92 a V-107 (HU-009) | Aprobado | Leonardo Emilio García Balderas | 02/12/2026 | |
-| V-108 a V-111 (perfiles y acceso) | Aprobado | Leonardo Emilio García Balderas | 02/12/2026 | |
-| V-112 a V-117 (interfaz) | Aprobado | Leonardo Emilio García Balderas | 02/12/2026 | V-117 sin ejecutar porque Nginx no está configurado en el entorno local. |
+| V-64 a V-67 (migraciones) | Aprobado | Leonardo Emilio García Balderas | 02/12/2026 | Aplicadas 001 y 002 sobre copias y sobre `data/library.sqlite` conservando datos. |
+| V-68 a V-82 (HU-008) | Aprobado | Leonardo Emilio García Balderas | 03/12/2026 | Flujo completo verificado (incluye V-80 sin red y V-82 sin archivos en `data/`). La precisión del OCR varía según la foto y se corrige en el cuadro de revisión. |
+| V-83 a V-91 (HU-007) | Aprobado | Leonardo Emilio García Balderas | 03/12/2026 | Probado con datos completos, opcionales ausentes, cantidad 0, texto digitalizado, HTML literal y teclado. |
+| V-92 a V-107 (HU-009) | Aprobado | Leonardo Emilio García Balderas | 03/12/2026 | Probado CRUD de categorías, asignación, límite de 10, concurrencia al eliminar y filtro en ambos perfiles. |
+| V-108 a V-111 (perfiles y acceso) | Aprobado | Leonardo Emilio García Balderas | 03/12/2026 | Verificados permisos por perfil, redirección tras cerrar sesión y bloqueo `401` sin sesión en rutas protegidas. |
+| V-112 a V-117 (interfaz) | Parcial (V-112 a V-116 aprobados; V-117 no ejecutado) | Leonardo Emilio García Balderas | 03/12/2026 | V-117 sin ejecutar porque Nginx no está configurado en el entorno local. |
 
 ### 8.6. Definition of Done (SPEC-000 §7)
 
 | Apartado | Cumple | Observación |
 |---|---|---|
-| §7.1 Código | Sí | |
-| §7.2 Calidad | Sí | |
-| §7.3 Seguridad | Sí | npm audit --omit=dev |
-| §7.4 Base de datos | Sí | |
-| §7.5 Interfaz | Sí | |
-| §7.6 Documentación y Git | Sí | |
+| §7.1 Código | Sí | Código en capas, validaciones por firma, límite de 128 kB aislado y commits convencionales en inglés. |
+| §7.2 Calidad | Sí | `npm test` 198/198 aprobadas; verificaciones manuales V-64 a V-116 aprobadas (V-117 no ejecutado por entorno local sin Nginx). |
+| §7.3 Seguridad | Con observación | `multer` (`^2.5.0`), `tesseract.js` y `@tesseract.js-data/spa` sin vulnerabilidades; `npm audit --omit=dev` reporta 7 vulnerabilidades heredadas (2 bajas, 4 altas, 1 crítica) en `sqlite3 → node-gyp → tar / cacache / make-fetch-happen / @tootallnate/once` (corrección disponible vía `npm audit fix`). |
+| §7.4 Base de datos | Sí | Migraciones `001` y `002` reflejadas en `schema.sql` (PG-07); persistencia verificada (PH-15, PJ-03, PJ-12) y respaldos previos realizados. |
+| §7.5 Interfaz | Sí | Vistas pública y administrativa verificadas a 320 px, teclado completo, `aria-live`, contraste y sin errores CSP. |
+| §7.6 Documentación y Git | Sí | Anexo B aplicado (PR #28), `README.md` actualizado (PR #29) y cierre documentado en `SPRINT-003-backlog.md`. |
 
 ### 8.7. Excepción declarada
 
