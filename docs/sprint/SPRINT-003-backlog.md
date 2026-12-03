@@ -31,7 +31,7 @@ El orden de construcción es HU-008, HU-007 y HU-009 (SPEC-003 D-29).
 
 | HU | Nombre | Estado | Observación |
 |---|---|---|---|
-| HU-008 | Digitalizar índice y portada | En curso | Primera historia del sprint. Depende del resultado del prototipo del OCR (T-45). |
+| HU-008 | Digitalizar índice y portada | Terminada | Backend, interfaz y pruebas PH-01 a PH-29 terminados; pendientes verificaciones manuales V-68 a V-82 en T-69. |
 | HU-007 | Visualizar información | Terminada | Panel de información para ambos perfiles, con categorías y texto digitalizado. |
 | HU-009 | Filtrar lista de libros por categoría | Terminada | Gestión de categorías, asignación a libros y filtro para ambos perfiles. |
 | HU-006 | Búsqueda de libros por nombre o autor | Terminada (Sprint 1) | CA-009 y CA-010 se verifican completos al final de este sprint, cuando existen «Ver información», «Digitalizar» y «Categorías» (D-47). |
@@ -55,12 +55,12 @@ El orden de construcción es HU-008, HU-007 y HU-009 (SPEC-003 D-29).
 | T-50 | Pruebas de migraciones y esquema (`tests/books/migrations.test.js`, PG-01 a PG-11), ejecutadas con `npm test`. | Migraciones | T-49 | `feature/migrations` | Completado |
 | T-51 | Hacer una copia de la base de **desarrollo** con la aplicación detenida, ejecutar V-64 a V-67 sobre copias y migrar después la base de desarrollo con `npm run db:migrate`. Registrar los resultados en §8.5. | Migraciones | T-50 | `develop` (solo ejecución) | Completado |
 | **Bloque C. HU-008** | | | | | |
-| T-52 | `upload.middleware.js` (`multer` en memoria, límites, validación del formato por firma y traducción de errores), tipo de contenido `multipart` solo en la ruta de extracción, límite de JSON de 128 kB para la ruta de guardado y limitador propio del OCR (SPEC-003 §6.10, D-38, D-40 y D-42). | HU-008 | T-46, T-51 | `feature/HU-008` | En curso |
-| T-53 | `ocr.service.js`: único uso de `tesseract.js`, un solo trabajador en español, datos locales, sin caché ni descargas, tiempo máximo de 60 s y cierre ordenado desde `server.js`. La fábrica de la aplicación permite inyectar un motor simulado (D-39 y D-46). | HU-008 | T-45, T-46 | `feature/HU-008` | Terminado |
-| T-54 | `books.repository` y `books.service`: extracción (unión de los textos en orden, omisión de fotografías sin texto, recorte a 20000 caracteres, errores 422 y 500) y guardado del texto por sección (validación, normalización de saltos de línea, `updated_at` según D-18 y D-43). | HU-008 | T-51, T-52, T-53 | `feature/HU-008` | En curso |
-| T-55 | Controlador y rutas: `POST /api/books/:id/ocr` y `PUT /api/books/:id/scanned-text/:section` con `requireAdmin` y el orden de comprobaciones de SPEC-003 §6.1 y §6.2. | HU-008 | T-54 | `feature/HU-008` | En curso |
-| T-56 | Interfaz: ampliar `shared/api.js` (`FormData` y cancelación), botón «Digitalizar» en la tarjeta del administrador (`admin/books.js`) y sección «Digitalizar libro» (`scan.js`) con sus tres pasos, lista de fotografías acumulable, diálogo de reemplazo, estados y `aria-live`. Pasa `admin/index.html` a cinco secciones. | HU-008 | T-55 | `feature/HU-008` | En curso |
-| T-57 | Pruebas de digitalización (`tests/books/scanned-text.test.js`, PH-01 a PH-29), con el motor simulado, ejecutadas con `npm test`. | HU-008 | T-55 | `feature/HU-008` | En curso |
+| T-52 | `upload.middleware.js` (`multer` en memoria, límites, validación del formato por firma y traducción de errores), tipo de contenido `multipart` solo en la ruta de extracción, límite de JSON de 128 kB para la ruta de guardado y limitador propio del OCR (SPEC-003 §6.10, D-38, D-40 y D-42). | HU-008 | T-46, T-51 | `feature/HU-008` | Completado |
+| T-53 | `ocr.service.js`: único uso de `tesseract.js`, un solo trabajador en español, datos locales, sin caché ni descargas, tiempo máximo de 60 s y cierre ordenado desde `server.js`. La fábrica de la aplicación permite inyectar un motor simulado (D-39 y D-46). | HU-008 | T-45, T-46 | `feature/HU-008` | Completado |
+| T-54 | `books.repository` y `books.service`: extracción (unión de los textos en orden, omisión de fotografías sin texto, recorte a 20000 caracteres, errores 422 y 500) y guardado del texto por sección (validación, normalización de saltos de línea, `updated_at` según D-18 y D-43). | HU-008 | T-51, T-52, T-53 | `feature/HU-008` | Completado |
+| T-55 | Controlador y rutas: `POST /api/books/:id/ocr` y `PUT /api/books/:id/scanned-text/:section` con `requireAdmin` y el orden de comprobaciones de SPEC-003 §6.1 y §6.2. | HU-008 | T-54 | `feature/HU-008` | Completado |
+| T-56 | Interfaz: ampliar `shared/api.js` (`FormData` y cancelación), botón «Digitalizar» en la tarjeta del administrador (`admin/books.js`) y sección «Digitalizar libro» (`scan.js`) con sus tres pasos, lista de fotografías acumulable, diálogo de reemplazo, estados y `aria-live`. Pasa `admin/index.html` a cinco secciones. | HU-008 | T-55 | `feature/HU-008` | Completado |
+| T-57 | Pruebas de digitalización (`tests/books/scanned-text.test.js`, PH-01 a PH-29), con el motor simulado, ejecutadas con `npm test`. | HU-008 | T-55 | `feature/HU-008` | Completado |
 | **Bloque D. HU-007** | | | | | |
 | T-58 | `books.repository` y `books.service`: lectura de la información del libro con categorías y textos digitalizados, sin fechas ni columnas normalizadas (SPEC-003 §6.3). | HU-007 | T-51 | `feature/HU-007` | Completado |
 | T-59 | Controlador y ruta pública `GET /api/books/:id/details` (200 o 404). | HU-007 | T-58 | `feature/HU-007` | Completado |
@@ -132,7 +132,7 @@ El Sprint 3 se da por cerrado cuando HU-008, HU-007 y HU-009 están **Terminadas
 
 | HU | Estado final | Evidencia |
 |---|---|---|
-| HU-008 | Pendiente | |
+| HU-008 | Terminada | T-52 a T-57 implementadas en `feature/HU-008` (commits 38af9a0, 2c45359, 80e2593, aedd693, a47bb12; PR #23 93db4da) y verificadas con PH-01 a PH-29 (198/198 pruebas pasan en npm test); pendientes verificaciones manuales V-68 a V-82 en T-69. |
 | HU-007 | Terminada | T-58, T-59, T-60 y T-61 implementadas y verificadas (166/166 pruebas pasan en npm test); pendientes verificaciones manuales V-83 a V-91 en T-69. |
 | HU-009 | Terminada | T-62 a T-68 implementadas en `feature/HU-009` (commits 3d97bc4 y be9fb11) y verificadas (198/198 pruebas pasan en npm test, incluidas PJ-01 a PJ-29); pendientes verificaciones manuales V-92 a V-107 en T-69. |
 | HU-006 (CA-009 y CA-010, cierre) | Pendiente | |
