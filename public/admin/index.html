@@ -18,6 +18,7 @@
         <button type="button" class="btn btn-secondary" data-section="buscar" aria-current="page">Buscar libros</button>
         <button type="button" class="btn btn-secondary" data-section="registrar">Registrar libro</button>
         <button type="button" class="btn btn-secondary" data-section="asignar">Asignar estantes</button>
+        <button type="button" class="btn btn-secondary" data-section="categorias">Gestionar categorías</button>
         <button type="button" class="btn btn-secondary" id="logout">Cerrar sesión</button>
       </nav>
     </div>
@@ -189,6 +190,40 @@
         </div>
       </dialog>
     </section>
+    <section id="seccion-categorias" class="admin-section stack" aria-labelledby="titulo-categorias" hidden>
+      <h2 id="titulo-categorias" tabindex="-1">Gestionar categorías</h2>
+      <div id="category-messages" role="status" aria-live="polite" aria-atomic="true"></div>
+      <form id="category-create-form" class="stack" novalidate>
+        <div class="field">
+          <label for="category-name">Nombre de la categoría</label>
+          <input id="category-name" name="name" type="text" maxlength="50" aria-describedby="category-name-error">
+          <p id="category-name-error" class="field-error" hidden></p>
+        </div>
+        <button id="category-create" type="submit" class="btn btn-primary">Crear categoría</button>
+      </form>
+      <section aria-labelledby="category-list-title">
+        <h3 id="category-list-title">Categorías existentes</h3>
+        <p id="category-list-state" class="field-help" role="status" aria-live="polite" hidden></p>
+        <ul id="category-list" class="category-list"></ul>
+      </section>
+    </section>
+    <section id="seccion-categorias-libro" class="admin-section stack" aria-labelledby="titulo-categorias-libro" hidden>
+      <h2 id="titulo-categorias-libro" tabindex="-1">Categorías del libro</h2>
+      <div id="book-categories-messages" role="status" aria-live="polite" aria-atomic="true"></div>
+      <p id="book-categories-title" class="assignment-meta"></p>
+      <p>Seleccione hasta 10 categorías. Deje todo sin marcar para quitar las categorías del libro.</p>
+      <p id="book-categories-state" class="field-help" role="status" aria-live="polite" hidden></p>
+      <form id="book-categories-form" class="stack" novalidate>
+        <fieldset class="category-checkboxes">
+          <legend>Categorías disponibles</legend>
+          <div id="book-categories-list" class="category-choice-list"></div>
+        </fieldset>
+        <div class="form-actions">
+          <button id="book-categories-save" type="submit" class="btn btn-primary" disabled>Guardar categorías</button>
+          <button id="book-categories-cancel" type="button" class="btn btn-secondary">Cancelar</button>
+        </div>
+      </form>
+    </section>
   </main>
   <dialog id="delete-dialog" class="confirm-dialog" aria-labelledby="delete-dialog-title">
     <h2 id="delete-dialog-title" class="confirm-dialog-title">¿Eliminar este libro?</h2>
@@ -203,6 +238,35 @@
     <div class="confirm-dialog-actions">
       <button id="delete-cancel" type="button" class="btn btn-secondary">Cancelar</button>
       <button id="delete-confirm" type="button" class="btn btn-danger">Eliminar libro</button>
+    </div>
+  </dialog>
+  <dialog id="category-rename-dialog" class="confirm-dialog" aria-labelledby="category-rename-title">
+    <h2 id="category-rename-title" class="confirm-dialog-title">Renombrar categoría</h2>
+    <div class="confirm-dialog-body">
+      <div id="category-rename-messages" role="alert" aria-live="assertive" aria-atomic="true"></div>
+      <form id="category-rename-form" class="stack" novalidate>
+        <div class="field">
+          <label for="category-rename-name">Nombre</label>
+          <input id="category-rename-name" name="name" type="text" maxlength="50" aria-describedby="category-rename-error">
+          <p id="category-rename-error" class="field-error" hidden></p>
+        </div>
+        <div class="confirm-dialog-actions">
+          <button id="category-rename-cancel" type="button" class="btn btn-secondary">Cancelar</button>
+          <button id="category-rename-save" type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+  <dialog id="category-delete-dialog" class="confirm-dialog" aria-labelledby="category-delete-title">
+    <h2 id="category-delete-title" class="confirm-dialog-title">¿Eliminar esta categoría?</h2>
+    <div class="confirm-dialog-body">
+      <p id="category-delete-name" class="confirm-dialog-book"></p>
+      <p>Se quitará de todos los libros asociados. Los libros no se eliminarán.</p>
+      <div id="category-delete-messages" role="alert" aria-live="assertive" aria-atomic="true"></div>
+    </div>
+    <div class="confirm-dialog-actions">
+      <button id="category-delete-cancel" type="button" class="btn btn-secondary">Cancelar</button>
+      <button id="category-delete-confirm" type="button" class="btn btn-danger">Eliminar categoría</button>
     </div>
   </dialog>
   <footer class="site-footer">

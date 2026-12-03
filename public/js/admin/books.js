@@ -112,9 +112,15 @@ function formatAvailability(quantity) {
 }
 
 // HU-006: búsqueda de libros en la sección "Buscar libros" de Administración.
-export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
+export function initializeBookSearch({ onEdit, onDelete, onScan, onCategories } = {}) {
   const form = document.getElementById('search-form');
-  if (!form) return { renderBooks() {}, repeatLastSearch() {}, focusEditButton() {}, focusScanButton() {} };
+  if (!form) return {
+    renderBooks() {},
+    repeatLastSearch() {},
+    focusEditButton() {},
+    focusScanButton() {},
+    focusCategoryButton() {},
+  };
   const input = document.getElementById('search-input');
   const errorBox = document.getElementById('search-error');
   const submitButton = document.getElementById('search-submit');
@@ -123,6 +129,7 @@ export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
   const detailRegion = document.getElementById('detail-region');
 
   let activeCard = null;
+  let detailToken = 0;
   let lastQuery = null;
   function showInputError(text) {
     errorBox.textContent = text;
@@ -135,6 +142,7 @@ export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
   }
 
   function closeDetail({ restoreFocus = false } = {}) {
+    detailToken += 1;
     const cardToFocus = activeCard;
     if (activeCard) {
       activeCard.removeAttribute('aria-current');
@@ -146,6 +154,7 @@ export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
   }
 
   function openDetail(book, card) {
+    const token = ++detailToken;
     if (activeCard) activeCard.removeAttribute('aria-current');
     activeCard = card;
     activeCard.setAttribute('aria-current', 'true');
@@ -163,17 +172,30 @@ export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
     header.append(closeButton);
 
     const list = createElement('dl', { className: 'detail-list' });
+    const categoryValue = createElement('dd', { className: 'detail-value', text: 'Cargando categorías…' });
     list.append(
       createDetailRow('Autor', createElement('dd', { className: 'detail-value', text: book.author })),
       createDetailRow('Estante', book.shelfLabel
         ? createElement('dd', { className: 'detail-value detail-shelf', text: book.shelfLabel })
-        : createElement('dd', { className: 'detail-value', text: 'Sin estante asignado' })),
+        : createElement('dd', { className: 'detail-value', text: 'Estante no asignado' })),
       createDetailRow('Ejemplares', formatAvailability(book.quantity)),
+      createDetailRow('Categorías', categoryValue),
     );
 
     panel.append(header, list);
     detailRegion.replaceChildren(panel);
     detailRegion.hidden = false;
+    request(`/api/books/${book.id}/details`).then((details) => {
+      if (token !== detailToken || activeCard !== card) return;
+      const categories = Array.isArray(details?.categories) ? details.categories : [];
+      categoryValue.textContent = categories.length > 0
+        ? categories.map((category) => category.name).join(', ')
+        : 'Sin categorías';
+    }).catch(() => {
+      if (token === detailToken && activeCard === card) {
+        categoryValue.textContent = 'No se pudieron cargar las categorías.';
+      }
+    });
   }
 
   detailRegion.addEventListener('keydown', (event) => {
@@ -190,12 +212,17 @@ export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
       card.append(createElement('span', { className: 'book-card-title', text: book.title }));
       card.append(createElement('span', { className: 'book-card-author', text: book.author }));
       card.append(createElement('span', {
+        className: 'book-card-author',
+        text: book.quantity === 1 ? '1 ejemplar' : `${book.quantity} ejemplares`,
+      }));
+      card.append(createElement('span', {
         className: book.shelfLabel ? 'book-card-shelf' : 'book-card-author',
-        text: book.shelfLabel ? `Estante ${book.shelfLabel}` : 'Sin estante asignado',
+        text: book.shelfLabel ? `Estante ${book.shelfLabel}` : 'Estante no asignado',
       }));
       if (book.quantity === 0) {
         card.append(createElement('span', { className: 'badge-out-of-stock', text: 'Agotado' }));
       }
+      card.append(createElement('span', { className: 'book-card-action-label', text: 'Ver información' }));
       card.addEventListener('click', () => openDetail(book, card));
 
       // HU-004: acciones de la tarjeta. Van fuera del botón de la tarjeta porque un botón no puede contener otro.
@@ -220,7 +247,17 @@ export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
         attributes: { type: 'button', 'aria-label': `Digitalizar «${book.title}»`, 'data-scan-id': String(book.id) },
       });
       scanButton.addEventListener('click', () => onScan?.(book, scanButton));
-      actions.append(editButton, deleteButton, scanButton);
+      const categoriesButton = createElement('button', {
+        className: 'btn btn-secondary',
+        text: 'Categorías',
+        attributes: {
+          type: 'button',
+          'aria-label': `Asignar categorías a «${book.title}»`,
+          'data-category-id': String(book.id),
+        },
+      });
+      categoriesButton.addEventListener('click', () => onCategories?.(book, categoriesButton));
+      actions.append(editButton, deleteButton, scanButton, categoriesButton);
 
       item.append(card, actions);
       grid.append(item);
@@ -297,6 +334,14 @@ export function initializeBookSearch({ onEdit, onDelete, onScan } = {}) {
     focusScanButton(bookId) {
       for (const button of resultsContainer.querySelectorAll('[data-scan-id]')) {
         if (button.dataset.scanId === String(bookId)) {
+          button.focus();
+          return;
+        }
+      }
+    },
+    focusCategoryButton(bookId) {
+      for (const button of resultsContainer.querySelectorAll('[data-category-id]')) {
+        if (button.dataset.categoryId === String(bookId)) {
           button.focus();
           return;
         }

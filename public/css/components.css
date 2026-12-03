@@ -286,6 +286,12 @@
   font-size: var(--font-size-sm);
 }
 
+.book-card-action-label {
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
 /* Ubicación de estante en tono ámbar luminoso como en la propuesta */
 .book-card-shelf {
   display: inline-flex;

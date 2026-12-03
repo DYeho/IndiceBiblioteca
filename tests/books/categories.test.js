@@ -5,7 +5,7 @@ import { normalizeText } from '../../src/utils/normalize-text.js';
 
 // HU-009: public category filter, GET /api/categories and GET /api/categories/:id/books
 // (SPEC-003 §6.4 and §6.8). Read cases of §9.4: PJ-02, PJ-20 to PJ-27 and PJ-29 (reading).
-// Creating, renaming, deleting and assigning categories are not built yet: the data is inserted with SQL.
+// Mutation cases use the public API; read cases may seed categories directly to isolate filtering behavior.
 
 async function withApp(run) {
   const app = await createTestApp();
@@ -203,5 +203,189 @@ test('PJ-29 (lectura): un nombre con marcas HTML se devuelve como texto, sin cam
     assert.deepEqual(data, [{ id, name: '<b>Ciencia</b>' }]);
     const { meta } = await (await get(app, `/api/categories/${id}/books`)).json();
     assert.equal(meta.category.name, '<b>Ciencia</b>');
+  });
+});
+
+test('PJ-01: crear, renombrar y eliminar categorías requiere sesión de Administración', async () => {
+  await withApp(async ({ app }) => {
+    const cases = [
+      ['POST', '/api/categories', { name: 'Novela' }],
+      ['PUT', '/api/categories/1', { name: 'Novela' }],
+      ['DELETE', '/api/categories/1'],
+      ['PUT', '/api/books/1/categories', { categoryIds: [] }],
+    ];
+    for (const [method, path, body] of cases) {
+      const response = await app.request(path, { method, body });
+      assert.equal(response.status, 401, `${method} ${path}`);
+    }
+  });
+});
+
+test('PJ-03 a PJ-06: CRUD de categorías normaliza nombres, valida duplicados y cascada asignaciones', async () => {
+  await withApp(async ({ app, cookie }) => {
+    const first = await app.request('/api/categories', { cookie, body: { name: '  Novela  ' } });
+    assert.equal(first.status, 201);
+    const { data: category } = await first.json();
+    assert.equal(category.name, 'Novela');
+
+    const duplicate = await app.request('/api/categories', { cookie, body: { name: ' NÓVELA ' } });
+    assert.equal(duplicate.status, 409);
+    const spacedName = await app.request('/api/categories', {
+      cookie,
+      body: { name: 'Ciencia ficción' },
+    });
+    assert.equal(spacedName.status, 201);
+    const duplicateWithExtraSpaces = await app.request('/api/categories', {
+      cookie,
+      body: { name: ' CIENCIA   FICCIÓN ' },
+    });
+    assert.equal(duplicateWithExtraSpaces.status, 409);
+
+    for (const name of ['', '   ', 'x'.repeat(51)]) {
+      const response = await app.request('/api/categories', { cookie, body: { name } });
+      assert.equal(response.status, 400, JSON.stringify(name));
+    }
+
+    const book = await createBook(app, cookie, { title: 'Rayuela', author: 'Julio Cortázar' });
+    assign(app, book.id, category.id);
+    const renameDuplicate = await app.request(`/api/categories/${category.id}`, {
+      method: 'PUT',
+      cookie,
+      body: { name: 'Ciencia ficción' },
+    });
+    assert.equal(renameDuplicate.status, 409);
+    const missingRename = await app.request('/api/categories/9999', {
+      method: 'PUT',
+      cookie,
+      body: { name: 'No existe' },
+    });
+    assert.equal(missingRename.status, 404);
+    const renamed = await app.request(`/api/categories/${category.id}`, {
+      method: 'PUT',
+      cookie,
+      body: { name: '  Ficción  ' },
+    });
+    assert.equal(renamed.status, 200);
+    assert.deepEqual((await renamed.json()).data, { id: category.id, name: 'Ficción' });
+    assert.deepEqual((await (await get(app, `/api/books/${book.id}/details`)).json()).data.categories, [
+      { id: category.id, name: 'Ficción' },
+    ]);
+
+    const deleted = await app.request(`/api/categories/${category.id}`, { method: 'DELETE', cookie });
+    assert.equal(deleted.status, 204);
+    assert.equal(app.db.prepare('SELECT 1 FROM books WHERE id = ?').get(book.id) !== undefined, true);
+    assert.deepEqual((await (await get(app, `/api/books/${book.id}/details`)).json()).data.categories, []);
+  });
+});
+
+test('PJ-07 a PJ-10: asignar reemplaza el conjunto, permite vaciarlo y no modifica updated_at', async () => {
+  await withApp(async ({ app, cookie }) => {
+    const book = await createBook(app, cookie, { title: 'Cosmos', author: 'Carl Sagan' });
+    const first = await app.request('/api/categories', { cookie, body: { name: 'Ciencia' } });
+    const second = await app.request('/api/categories', { cookie, body: { name: 'Astronomía' } });
+    const third = await app.request('/api/categories', { cookie, body: { name: 'Historia' } });
+    const ids = await Promise.all([first, second, third].map(async (response) => (await response.json()).data.id));
+    const initialUpdatedAt = app.db.prepare('SELECT updated_at FROM books WHERE id = ?').get(book.id).updated_at;
+
+    const assigned = await app.request(`/api/books/${book.id}/categories`, {
+      method: 'PUT',
+      cookie,
+      body: { categoryIds: ids.slice(0, 2) },
+    });
+    assert.equal(assigned.status, 200);
+    assert.deepEqual((await assigned.json()).data.map(({ id }) => id), [ids[1], ids[0]]);
+    assert.equal(app.db.prepare('SELECT updated_at FROM books WHERE id = ?').get(book.id).updated_at, initialUpdatedAt);
+
+    const replaced = await app.request(`/api/books/${book.id}/categories`, {
+      method: 'PUT',
+      cookie,
+      body: { categoryIds: [ids[2]] },
+    });
+    assert.deepEqual((await replaced.json()).data.map(({ id }) => id), [ids[2]]);
+
+    const emptied = await app.request(`/api/books/${book.id}/categories`, {
+      method: 'PUT',
+      cookie,
+      body: { categoryIds: [] },
+    });
+    assert.equal(emptied.status, 200);
+    assert.deepEqual((await emptied.json()).data, []);
+    assert.deepEqual((await (await get(app, `/api/books/${book.id}/details`)).json()).data.categories, []);
+  });
+});
+
+test('PJ-11 a PJ-14: asignación inválida o inexistente no modifica las categorías previas', async () => {
+  await withApp(async ({ app, cookie }) => {
+    const book = await createBook(app, cookie, { title: 'Cosmos', author: 'Carl Sagan' });
+    const category = await app.request('/api/categories', { cookie, body: { name: 'Ciencia' } });
+    const categoryId = (await category.json()).data.id;
+    await app.request(`/api/books/${book.id}/categories`, {
+      method: 'PUT',
+      cookie,
+      body: { categoryIds: [categoryId] },
+    });
+
+    for (const categoryIds of [[categoryId, categoryId], Array.from({ length: 11 }, (_, i) => i + 1)]) {
+      const response = await app.request(`/api/books/${book.id}/categories`, {
+        method: 'PUT',
+        cookie,
+        body: { categoryIds },
+      });
+      assert.equal(response.status, 400);
+      assert.deepEqual(
+        (await (await get(app, `/api/books/${book.id}/details`)).json()).data.categories.map(({ id }) => id),
+        [categoryId],
+      );
+    }
+
+    const missingCategory = await app.request(`/api/books/${book.id}/categories`, {
+      method: 'PUT',
+      cookie,
+      body: { categoryIds: [categoryId, categoryId + 100] },
+    });
+    assert.equal(missingCategory.status, 404);
+    const missingBook = await app.request('/api/books/9999/categories', {
+      method: 'PUT',
+      cookie,
+      body: { categoryIds: [categoryId] },
+    });
+    assert.equal(missingBook.status, 404);
+    for (const body of [{}, { categoryIds: 'incorrecto' }, { categoryIds: [null] }]) {
+      const invalid = await app.request(`/api/books/${book.id}/categories`, {
+        method: 'PUT',
+        cookie,
+        body,
+      });
+      assert.equal(invalid.status, 400);
+    }
+    assert.deepEqual(
+      (await (await get(app, `/api/books/${book.id}/details`)).json()).data.categories.map(({ id }) => id),
+      [categoryId],
+    );
+  });
+});
+
+test('CA-001 y CA-006: categorías y asignaciones persisten al reiniciar el servidor', async () => {
+  await withApp(async ({ app, cookie }) => {
+    const book = await createBook(app, cookie, { title: 'El Aleph', author: 'Jorge Luis Borges' });
+    const categoryResponse = await app.request('/api/categories', {
+      cookie,
+      body: { name: 'Cuento' },
+    });
+    const category = (await categoryResponse.json()).data;
+    const assignment = await app.request(`/api/books/${book.id}/categories`, {
+      method: 'PUT',
+      cookie,
+      body: { categoryIds: [category.id] },
+    });
+    assert.equal(assignment.status, 200);
+
+    await app.restart();
+    assert.deepEqual((await (await get(app, '/api/categories')).json()).data, [category]);
+    assert.deepEqual(
+      (await (await get(app, `/api/books/${book.id}/details`)).json()).data.categories,
+      [category],
+    );
+    assert.equal((await get(app, `/api/categories/${category.id}/books`)).status, 200);
   });
 });

@@ -6,6 +6,8 @@ import { initializeShelfAssignments } from './shelves.js';
 import { initializeBookDelete } from './book-delete.js';
 import { initializeScan } from './scan.js';
 import { initializeCategoryFilter } from '../shared/category-filter.js';
+import { initializeCategoryManagement } from './categories.js';
+import { initializeBookCategories } from './book-categories.js';
 
 const sectionButtons = document.querySelectorAll('[data-section]');
 const logoutButton = document.getElementById('logout');
@@ -38,17 +40,18 @@ logoutButton?.addEventListener('click', async () => {
   }
 });
 
-// Five sections, one visible at a time (D-23, D-44). "Buscar libros" is shown on load.
-// "Editar libro" and "Digitalizar libro" have no header button: while one is visible, its origin
-// ("Buscar libros") is marked.
-const SECTION_NAMES = ['buscar', 'registrar', 'asignar', 'editar', 'digitalizar'];
+// Sections are shown one at a time. Book-specific sections mark their origin in the header.
+const SECTION_NAMES = ['buscar', 'registrar', 'asignar', 'editar', 'digitalizar', 'categorias', 'categorias-libro'];
 const shelves = initializeShelfAssignments();
-// Sections that reload their content every time their button is pressed.
-// HU-009: al volver a «Buscar libros» se recarga la lista de categorías (SPEC-003 §7.3).
-const onButtonPress = { asignar: () => shelves.show(), buscar: () => filter.reload() };
+let categoryManagement = null;
+const onButtonPress = {
+  asignar: () => shelves.show(),
+  buscar: () => filter.reload(),
+  categorias: () => categoryManagement?.reload(),
+};
 
 function showSection(name) {
-  const markedButton = name === 'editar' || name === 'digitalizar' ? 'buscar' : name;
+  const markedButton = ['editar', 'digitalizar', 'categorias-libro'].includes(name) ? 'buscar' : name;
   for (const sectionName of SECTION_NAMES) {
     const section = document.getElementById(`seccion-${sectionName}`);
     if (section) section.hidden = sectionName !== name;
@@ -96,10 +99,12 @@ const scan = initializeScan({
     }
   },
 });
+let bookCategories = null;
 const search = initializeBookSearch({
   onEdit: (book) => edit.open(book.id),
   onDelete: (book, button) => deletion.open(book, button),
   onScan: (book) => scan.open(book),
+  onCategories: (book, button) => bookCategories?.open(book, button),
 });
 
 // HU-009: lista de libros por categoría en «Buscar libros» (SPEC-003 §7.3, D-44).
@@ -132,5 +137,28 @@ document.getElementById('search-form')?.addEventListener('submit', () => {
 function repeatLastListing() {
   return lastListing === 'filter' ? filter.repeat() : search.repeatLastSearch();
 }
+
+categoryManagement = initializeCategoryManagement({
+  async onChange() {
+    await filter.reload();
+    if (lastListing === 'filter') await filter.repeat();
+  },
+});
+
+bookCategories = initializeBookCategories({
+  showSection,
+  focusCategoryButton: (bookId) => search.focusCategoryButton(bookId),
+  async onSaved({ book, categories }) {
+    showSection('buscar');
+    await repeatLastListing();
+    const categoryNames = categories.map((category) => category.name).join(', ');
+    const message = categoryNames
+      ? `Categorías guardadas para «${book.title}»: ${categoryNames}.`
+      : `Se quitaron las categorías de «${book.title}».`;
+    const container = getMessagesContainer();
+    showMessage(container, message, 'success');
+    container.focus();
+  },
+});
 
 initializeBookRegistration();

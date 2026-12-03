@@ -28,7 +28,11 @@ import { registerShelfAssignmentsRoutes } from './modules/books/shelf-assignment
 import { createCategoriesRepository } from './modules/books/categories.repository.js';
 import { createCategoriesService } from './modules/books/categories.service.js';
 import { createCategoriesController } from './modules/books/categories.controller.js';
-import { registerCategoryReadRoutes } from './modules/books/categories.routes.js';
+import {
+  registerBookCategoryRoutes,
+  registerCategoryManagementRoutes,
+  registerCategoryReadRoutes,
+} from './modules/books/categories.routes.js';
 import { normalizeText } from './utils/normalize-text.js';
 import { unauthenticated } from './utils/errors.js';
 
@@ -97,6 +101,10 @@ export function createApp({ env, db, routers = {}, sessionOptions, bcryptCost, a
     });
   };
   api.put('/books/:id/shelf', requireAdminSession);
+  api.put('/books/:id/categories', requireAdminSession);
+  api.post('/categories', requireAdminSession);
+  api.put('/categories/:id', requireAdminSession);
+  api.delete('/categories/:id', requireAdminSession);
   // HU-008: the scanned text is the only JSON body allowed up to 128 kB (D-40). The session is checked
   // first and the larger reader applies to this route only; every other route keeps the 16 kB limit.
   api.put('/books/:id/scanned-text/:section', requireAdminSession, express.json({ limit: '128kb' }));
@@ -122,6 +130,13 @@ export function createApp({ env, db, routers = {}, sessionOptions, bcryptCost, a
   const booksController = createBooksController({
     service: createBooksService({ repository: createBooksRepository(db), normalizeText, ocrEngine }),
   });
+  const categoriesController = createCategoriesController({
+    service: createCategoriesService({
+      categoriesRepository: createCategoriesRepository(db),
+      booksRepository: createBooksRepository(db),
+      normalizeText,
+    }),
+  });
   let booksRouter = routers.books;
   if (!booksRouter) {
     booksRouter = registerBooksRoutes(express.Router(), { requireAdmin, controller: booksController });
@@ -138,20 +153,20 @@ export function createApp({ env, db, routers = {}, sessionOptions, bcryptCost, a
       controller: booksController,
     });
   }
+  registerBookCategoryRoutes(api, { requireAdmin: requireAdminSession, controller: categoriesController });
   api.use('/books', booksRouter);
   // GET /api/shelf-assignments (HU-003, admin only).
   api.use(
     '/shelf-assignments',
     registerShelfAssignmentsRoutes(express.Router(), { requireAdmin: requireAdminSession, controller: booksController }),
   );
-  // GET /api/categories and GET /api/categories/:id/books (HU-009, public: D-33).
-  const categoriesController = createCategoriesController({
-    service: createCategoriesService({
-      categoriesRepository: createCategoriesRepository(db),
-      booksRepository: createBooksRepository(db),
-    }),
+  // Category reads are public; category management requires an administrator session.
+  const categoriesRouter = registerCategoryReadRoutes(express.Router(), { controller: categoriesController });
+  registerCategoryManagementRoutes(categoriesRouter, {
+    requireAdmin: requireAdminSession,
+    controller: categoriesController,
   });
-  api.use('/categories', registerCategoryReadRoutes(express.Router(), { controller: categoriesController }));
+  api.use('/categories', categoriesRouter);
 
   // 6. JSON 404 for the rest of /api.
   api.use(notFoundApi);
